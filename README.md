@@ -1,0 +1,44 @@
+# Thaumaturge JEI Research
+
+> Minecraft 1.21.1 / NeoForge 附属模组。把 Thaumonomicon（魔导手册）的研究知识接入 JEI，按玩家的研究完成状态门控披露；另提供注魔稳定物清单与头颅类稳定物的衰减和最优放置数参考。
+
+基线：Minecraft `1.21.1` · NeoForge `21.1.265` · Java `21` · Thaumaturge `1.1.0` · JEI `19.70.0.469-neoforge`。事实源是 `gradle.properties` 与 `gradle/`，本文只做速览。
+
+## 功能边界
+
+1. **研究知识披露**：JEI 中展示 Thaumonomicon 的研究条目、阶段正文与关联物品，标题和正文只在玩家完成对应研究页后可读。
+2. **门控遮蔽**：未解锁时，标题与正文用 Thaumaturge 原生遮蔽文本（`tooltip.thaumaturge.aspect.unknown*`）覆写，不泄露条目名、正文、前置与配方信息。规则见 `docs/RESEARCH_DISCLOSURE.md`。
+3. **注魔稳定参考**：JEI 中列出当前生效的稳定物（含数据包扩展），给出头颅类的 `0.75` 衰减公式与最优放置数。推导见 `docs/INFUSION_STABILITY.md`。
+
+不改 Thaumaturge 本体行为，不绕过研究门控，不打包上游模组。
+
+## 快速启动
+
+```bash
+git clone https://github.com/xingluo01/Thaumaturge-JEI.git
+cd Thaumaturge-JEI
+./gradlew build
+./gradlew runClient
+```
+
+Windows 下可直接双击 `run_client.bat` 启动 dev 客户端（失败时保留窗口显示退出码），或手动运行 `.\gradlew.bat runClient`。dev 客户端的前置 mod 由 Maven 坐标自动拉取，坐标见 `docs/DEV_ENV.md`。
+
+## 文档索引
+
+| 文档 | 用途 |
+|---|---|
+| `AGENTS.md` | 动手前必读与文档地图 |
+| `docs/RESEARCH_DISCLOSURE.md` | 研究披露、门控判定与遮蔽文本规则 |
+| `docs/INFUSION_STABILITY.md` | 稳定物清单、镜像计分、衰减公式与最优放置数 |
+| `docs/ARCHITECTURE.md` | 源集、JEI 插件落点与客户端边界 |
+| `docs/DEV_ENV.md` | dev mod 坐标策略与本机配置分层 |
+| `docs/MEMORY_CONVENTIONS.md` | `memory/` 编写规范（权威） |
+| `docs/TODO.md` | 仅未完成事项 |
+
+## 公共记忆层
+
+`memory/` 是人工维护的迭代与踩坑记录，与工具采样目录无关。写入前读 `docs/MEMORY_CONVENTIONS.md`。
+
+## 变更历史
+
+已发布内容见 `CHANGELOG.md`，未发布改动写 `CHANGELOG_UNRELEASED.md`。
