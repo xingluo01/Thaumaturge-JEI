@@ -22,6 +22,9 @@ repositories {
     maven { url = 'https://cursemaven.com'; content { includeGroup 'curse.maven' } }
     maven { url = 'https://maven.blamejared.com'; content { includeGroup 'mezz.jei'; includeGroup 'net.mezzdev.config' } }
     maven { url = 'https://api.modrinth.com/maven'; content { includeGroup 'maven.modrinth' } }
+    maven { url = 'https://maven.latvian.dev/releases'; content { includeGroupByRegex 'dev\\.latvian\\..*' } }
+    // KubeJS 的传递依赖 animated-gif-lib-for-java 只发布在 JitPack。
+    maven { url = 'https://jitpack.io'; content { includeGroup 'com.github.rtyley' } }
 }
 
 // Dev runtime mods never enter the published jar. MDG's runClient uses clientRuntimeClasspath,
@@ -39,6 +42,36 @@ dependencies {
     compileOnly "mezz.jei:jei-1.21.1-neoforge:19.70.0.469"
     localRuntime "curse.maven:thaumaturge-1628024:9452543"
     localRuntime "mezz.jei:jei-1.21.1-neoforge:19.70.0.469"
+    // Thaumaturge 1.1.0 的 required 前置；坐标取自 TAT / TEC 的 dev 环境，不进成品 jar。
+    localRuntime "maven.modrinth:curios:9.5.1+1.21.1"
+    localRuntime "maven.modrinth:lithostitched:1.8.1-neoforge-21.1"
+    // Thaumaturge 生态附属（dev 运行期，不进成品 jar）。版本于 2026-11-26 核对到 MC 1.21.1 最新：
+    // Forsaken Magic 0.13.0、Void Inspire 1.0.3、Thaumic Bases Unofficial 3.6.024.5、Tinkerer Port 2.7。
+    localRuntime "curse.maven:forsaken-magic-1802941:9721973"
+    localRuntime "curse.maven:void-inspire-1811959:9808031"
+    localRuntime "curse.maven:thaumic-bases-unofficial-293406:9586082"
+    localRuntime "curse.maven:thaumaturge-tinkerer-port-of-thaumic-tinkerer-1774168:9722509"
+
+    // 通用标准基线（docs/DEV_MOD_MATRIX.md）：三源中至少两源直接声明的 dev 客户端套件。
+    // 坐标取自 Thaumaturge-Aspect-Tooltip 已验证的 dev 环境；不进成品 jar。
+    localRuntime "curse.maven:jade-324717:8591319"
+    localRuntime "curse.maven:geckolib-388172:8893490"
+    localRuntime "curse.maven:guideme-1173950:9366366"
+    localRuntime "curse.maven:modern-ui-352491:8206075"
+    localRuntime "curse.maven:architectury-api-419699:8492726"
+    localRuntime "curse.maven:spark-361579:6225208"
+    localRuntime "maven.modrinth:cloth-config:15.0.140+neoforge"
+    localRuntime "maven.modrinth:modernfix:5.27.27+mc1.21.1"
+    localRuntime "maven.modrinth:mod-menu-neoforge-edition:1.0.2"
+    localRuntime "maven.modrinth:itemzoomer:2.0.1-1.21.1"
+    // Sodium 统一为自包含构件，不启用 Embeddium（模板裁决 2026-11-26）。
+    localRuntime "maven.modrinth:sodium:mc1.21.1-0.6.13-neoforge"
+    localRuntime "dev.latvian.mods:kubejs-neoforge:2101.7.2-build.381"
+    localRuntime "dev.latvian.mods:rhino:2101.2.7-build.85"
+    localRuntime "maven.modrinth:justenoughcharacters:iNnJuUnx"
+    // mezz 配置库：JEI 搜索体验的运行期配套，TAT dev 环境已验证。
+    localRuntime "maven.modrinth:mezzconfig:V6oWFnxW"
+    localRuntime "maven.modrinth:mezzconfiggui:mc1.21.1-0.5.5"
 }
 
 neoForge {

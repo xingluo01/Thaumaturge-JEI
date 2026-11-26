@@ -23,6 +23,8 @@ cd Thaumaturge-JEI
 
 Windows 下可直接双击 `run_client.bat` 启动 dev 客户端（失败时保留窗口显示退出码），或手动运行 `.\gradlew.bat runClient`。dev 客户端的前置 mod 由 Maven 坐标自动拉取，坐标见 `docs/DEV_ENV.md`。
 
+自动化验证启动流程：`python verify_startup.py`。脚本依次执行构建、启动客户端、检查崩溃报告与 ModLoader 日志，通过后自动关闭客户端；退出码 0 表示通过。详细判据见 `docs/DEV_ENV.md`。
+
 ## 文档索引
 
 | 文档 | 用途 |

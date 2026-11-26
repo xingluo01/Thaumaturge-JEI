@@ -15,11 +15,35 @@
 
 安装方式、必装基线与条件触发的通用规则见模板文档 `docs/DEV_MOD_MATRIX.md`（三源集合与对照表）。本项目按规则归类如下：
 
-- **必装（项目自身 required）**：Thaumaturge、JEI。当前 `build.gradle` 只声明这两个坐标，够跑通编译与 JEI 页面验证。
-- **Thaumaturge 前置**：Curios、GeckoLib 等由上游模组自带，不重复声明；若 dev 客户端报缺前置，先查 Thaumaturge 的 `mods.toml`，不要凭印象加坐标。
-- **标准基线（按需加入）**：Jade（信息提示）、Spark / ModernFix（诊断与启动优化）、Mod Menu + Cloth Config（配置界面实测）、JustEnoughCharacters（JEI 搜索）。加入时按模板规则走 `localRuntime` / `clientLocalRuntime`。
-- **条件安装**：若后续增加 AE2 集成，装 AE2 + GuideME + AE2WTLib + AE2-JEI Integration；若增加 KubeJS 集成，装 KubeJS + Rhino。触发条件与配套清单以模板文档的"条件安装"表为准。
-- **互斥**：JEI 与 EMI 不同时启用；切到 EMI 时必须移除依赖 JEI 的桥接模组。
+- **必装（项目自身 required）**：Thaumaturge、JEI。两者都走 compileOnly + localRuntime，不进成品 jar。
+- **Thaumaturge 前置**：上游 1.1.0 的 `mods.toml` 把 `lithostitched >= 1.8.0`、`curios >= 9.0.0` 列为 required，`jade >= 15.0.0` 等为 optional。dev 客户端必须在 `localRuntime` 显式声明两个 required 坐标（上游 jar 不携带它们）：`maven.modrinth:lithostitched:1.8.1-neoforge-21.1`、`maven.modrinth:curios:9.5.1+1.21.1`，取自 TAT / TEC 已验证的 dev 环境。再遇缺前置先读上游 `mods.toml`，不要凭印象加坐标。
+- **标准基线（已装）**：Jade、GeckoLib、GuideME、Modern UI、Architectury、Spark、ModernFix、Mod Menu + Cloth Config、ItemZoomer、Sodium、KubeJS + Rhino、JustEnoughCharacters 与 mezzconfig / mezzconfiggui 配套，全部走 `localRuntime`。坐标见下表；规则见 `docs/DEV_MOD_MATRIX.md`。
+- **神秘系生态附属（已装，dev 运行期）**：Forsaken Magic 0.13.0（`curse.maven:forsaken-magic-1802941:9721973`）、Void Inspire 1.0.3（`curse.maven:void-inspire-1811959:9808031`）、Thaumic Bases Unofficial 3.6.024.5（`curse.maven:thaumic-bases-unofficial-293406:9586082`）、Tinkerer: Port of Thaumic Tinkerer 2.7（`curse.maven:thaumaturge-tinkerer-port-of-thaumic-tinkerer-1774168:9722509`）。2026-11-26 按 CurseForge 文件页核对到 1.21.1 分支最新；TEC 原引用的 Void Inspire 1.0.1 与 Bases 3.6.024.0 已落后，改取新文件 ID。
+- **条件安装（当前未触发）**：若后续增加 AE2 集成，装 AE2 + AE2WTLib + AE2-JEI Integration（GuideME 已在基线中）。触发条件与配套清单以模板文档的"条件安装"表为准。
+- **互斥**：JEI 与 EMI 不同时启用；切到 EMI 时必须移除依赖 JEI 的桥接模组。渲染优化统一为 Sodium（自包含构件），不装 Embeddium。
+
+### 已装通用标准基线坐标
+
+全部来自 Thaumaturge-Aspect-Tooltip 已验证的 dev 环境；2026-11-26 按模板规则补齐，均为 `localRuntime`，不进成品 jar。
+
+| mod | 坐标 |
+|---|---|
+| Jade | `curse.maven:jade-324717:8591319` |
+| GeckoLib | `curse.maven:geckolib-388172:8893490` |
+| GuideME | `curse.maven:guideme-1173950:9366366` |
+| Modern UI | `curse.maven:modern-ui-352491:8206075` |
+| Architectury | `curse.maven:architectury-api-419699:8492726` |
+| Spark | `curse.maven:spark-361579:6225208` |
+| Cloth Config | `maven.modrinth:cloth-config:15.0.140+neoforge` |
+| ModernFix | `maven.modrinth:modernfix:5.27.27+mc1.21.1` |
+| Mod Menu | `maven.modrinth:mod-menu-neoforge-edition:1.0.2` |
+| ItemZoomer | `maven.modrinth:itemzoomer:2.0.1-1.21.1` |
+| Sodium | `maven.modrinth:sodium:mc1.21.1-0.6.13-neoforge` |
+| KubeJS / Rhino | `dev.latvian.mods:kubejs-neoforge:2101.7.2-build.381` / `dev.latvian.mods:rhino:2101.2.7-build.85` |
+| JustEnoughCharacters | `maven.modrinth:justenoughcharacters:iNnJuUnx` |
+| mezzconfig / GUI | `maven.modrinth:mezzconfig:V6oWFnxW` / `maven.modrinth:mezzconfiggui:mc1.21.1-0.5.5` |
+
+KubeJS / Rhino 需要 `https://maven.latvian.dev/releases`，已加入 repositories 的 group 过滤。
 
 ## 基线
 
@@ -58,6 +82,7 @@ configurations {
 - `maven.modrinth.com` 本机 TLS 不通时，用 `https://api.modrinth.com/maven` 提供同一 group。
 - JEI 的 1.21.1 构件带 `-neoforge` 后缀；裸版本号解析到 Forge 构件。
 - JarJar 壳构件作为 classpath mod 传入时真 jar 不会解包，等于没装。
+- 远程附属的版本核对：在 CurseForge 文件页取 1.21.1 / NeoForge 分支的 Main File，用详情链接末尾数字作文件 ID；再确认 Maven 的 POM 与 JAR 均返回 200，并读 jar 内 `META-INF/neoforge.mods.toml` 核对 required 版本地板。Curse Maven 不提供 `maven-metadata.xml`（404），不能靠元数据判断最新版本。
 
 ## 本机目录
 
@@ -69,6 +94,9 @@ configurations {
 ./gradlew compileJava   # 只编 main，快速查语法
 ./gradlew build         # 全量构建
 ./gradlew runClient     # dev 客户端实机验证
+python verify_startup.py  # 自动化验证：build → runClient → 判定 → 自动关闭客户端
 ```
+
+`verify_startup.py` 用新增崩溃报告、ModLoader 失败日志判失败；以音频引擎启动且 Mod List 含本模组判成功，避免 broken mod state 下误报。结果写入 `build/verify-startup/`，退出码 0 为通过。可用 `--skip-build` 只验证启动，`--client-timeout` 调整等待秒数。
 
 排查顺序：dev mod 没加载 → 检查两行 `extendsFrom`；同一 mod 双份 → 检查 `implementation` 与 `localRuntime` 重复；toolchain 解析失败 → 检查本机 JDK 路径或让 foojay 自动解析。
