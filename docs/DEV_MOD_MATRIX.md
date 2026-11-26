@@ -37,7 +37,7 @@
 | Curios | 饰品槽 | T / A / E | 三源都直接声明；注意排除传递重复 |
 | GeckoLib | 动画实体库 | T / A / E | Allthemodium 等硬前置 ≥4.7.5.1 |
 | Modern UI | 界面库 | T / A / E | 客户端 UI 与字体渲染 |
-| Sodium / Embeddium | 渲染优化 | T(Sodium) / A(Embeddium) / E(Sodium) | 同源替换，二选一；Sodium 用自包含构件 |
+| Sodium | 渲染优化 | T / E；A 源用 Embeddium | 统一使用 Sodium 自包含构件；Embeddium 仅作为 A 源历史记录，不再作为可选项 |
 | Architectury | 多平台库 | T / E | A 源经其他模组间接带入 |
 | Cloth Config | 配置界面 | T / E | 与 Mod Menu 配合实测配置页 |
 | Spark | 性能诊断 | T / E | 排查 tick 与内存问题 |
@@ -82,7 +82,7 @@
 | Curios | ✓ | ✓ | ✓ |
 | GeckoLib | ✓ | ✓ | ✓ |
 | Modern UI | ✓ | ✓ | ✓ |
-| Sodium / Embeddium | ✓ | ≈ Embeddium | ✓ |
+| Sodium | ✓ | ≈ Embeddium | ✓ |
 | Architectury | ✓ | ≈ | ✓ |
 | Cloth Config | ✓ | — | ✓ |
 | Spark | ✓ | — | ✓ |
