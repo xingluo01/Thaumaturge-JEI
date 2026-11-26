@@ -33,6 +33,7 @@ Windows 下可直接双击 `run_client.bat` 启动 dev 客户端（失败时保�
 | `docs/ARCHITECTURE.md` | 源集、JEI 插件落点与客户端边界 |
 | `docs/DEV_ENV.md` | dev mod 坐标策略与本机配置分层 |
 | `docs/DEV_MOD_MATRIX.md` | 标准安装规则：必装集合、条件触发与三源对照 |
+| `docs/CI_RELEASE.md` | CI 自动发布策略与 workflow 去污清单 |
 | `docs/MEMORY_CONVENTIONS.md` | `memory/` 编写规范（权威） |
 | `docs/TODO.md` | 仅未完成事项 |
 
