@@ -1,0 +1,5 @@
+{
+  "jei.thaumaturge_jei.category.research": "Thaumonomicon Research",
+  "jei.thaumaturge_jei.category.stability": "Infusion Stabilizers",
+  "jei.thaumaturge_jei.stability.formula": "Per matched pair: 0.1 x 0.75^(k-1); recommended 8-10 pairs (16-20 skulls)."
+}
