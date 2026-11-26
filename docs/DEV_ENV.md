@@ -11,6 +11,16 @@
 
 `mods.toml` 里两者都是 `required`：本模组离开 Thaumaturge 没有数据来源，离开 JEI 没有展示入口。版本号在 `gradle.properties`，坐标变更先改构建脚本再同步本表。JEI 的 Modrinth 坐标必须带 `-neoforge` 后缀，裸版本号会解析到 Forge 构件；本机 `maven.modrinth.com` TLS 不通时改用 `https://api.modrinth.com/maven`。
 
+### 本项目适用清单
+
+安装方式、必装基线与条件触发的通用规则见模板文档 `docs/DEV_MOD_MATRIX.md`（三源集合与对照表）。本项目按规则归类如下：
+
+- **必装（项目自身 required）**：Thaumaturge、JEI。当前 `build.gradle` 只声明这两个坐标，够跑通编译与 JEI 页面验证。
+- **Thaumaturge 前置**：Curios、GeckoLib 等由上游模组自带，不重复声明；若 dev 客户端报缺前置，先查 Thaumaturge 的 `mods.toml`，不要凭印象加坐标。
+- **标准基线（按需加入）**：Jade（信息提示）、Spark / ModernFix（诊断与启动优化）、Mod Menu + Cloth Config（配置界面实测）、JustEnoughCharacters（JEI 搜索）。加入时按模板规则走 `localRuntime` / `clientLocalRuntime`。
+- **条件安装**：若后续增加 AE2 集成，装 AE2 + GuideME + AE2WTLib + AE2-JEI Integration；若增加 KubeJS 集成，装 KubeJS + Rhino。触发条件与配套清单以模板文档的"条件安装"表为准。
+- **互斥**：JEI 与 EMI 不同时启用；切到 EMI 时必须移除依赖 JEI 的桥接模组。
+
 ## 基线
 
 - JDK 21 作 Java toolchain；Gradle wrapper 版本锁在 `gradle/wrapper/gradle-wrapper.properties`，升级前先核对 NeoForge 与插件兼容矩阵。
