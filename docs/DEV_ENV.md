@@ -95,8 +95,17 @@ configurations {
 ./gradlew build         # 全量构建
 ./gradlew runClient     # dev 客户端实机验证
 python verify_startup.py  # 自动化验证：build → runClient → 判定 → 自动关闭客户端
+python verify_startup.py --join-world AutoTest --require-research  # 进世界验证 JEI 研究页接线
 ```
 
 `verify_startup.py` 用新增崩溃报告、ModLoader 失败日志判失败；以音频引擎启动且 Mod List 含本模组判成功，避免 broken mod state 下误报。结果写入 `build/verify-startup/`，退出码 0 为通过。可用 `--skip-build` 只验证启动，`--client-timeout` 调整等待秒数。
 
-排查顺序：dev mod 没加载 → 检查两行 `extendsFrom`；同一 mod 双份 → 检查 `implementation` 与 `localRuntime` 重复；toolchain 解析失败 → 检查本机 JDK 路径或让 foojay 自动解析。
+### 为什么默认启动验证看不到 JEI 类别
+
+JEI 的 `StartEventObserver` 要等到 `ClientPlayerNetworkEvent.LoggingIn` 与 `RecipesUpdatedEvent` 都到齐才加载插件。停在标题界面的启动验证既不会触发插件发现，也不会输出研究类别日志——看不到日志不等于插件没注册。
+
+`--join-world <存档名>` 会带 `-PquickPlayWorld=<存档名>` 直接进 `run/saves/<存档名>`；`--require-research` 追加三条硬判据：研究类别已注册、研究插件接入运行时、研究索引重建完成，并解析 `JEI 研究页查询自检` 一行，要求样例物品的 `U` 与 `R` 命中数都大于 0。
+
+`-PquickPlayWorld` 只影响 `runClient`，不改默认运行配置；不传该属性时行为与原来一致。
+
+排查顺序：dev mod 没加载 → 检查两行 `extendsFrom`；同一 mod 双份 → 检查 `implementation` 与 `localRuntime` 重复；toolchain 解析失败 → 检查本机 JDK 路径或让 foojay 自动解析；JEI 类别没出现 → 确认验证时是否真的进了世界。

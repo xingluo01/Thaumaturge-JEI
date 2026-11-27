@@ -25,6 +25,8 @@ Windows 下可直接双击 `run_client.bat` 启动 dev 客户端（失败时保�
 
 自动化验证启动流程：`python verify_startup.py`。脚本依次执行构建、启动客户端、检查崩溃报告与 ModLoader 日志，通过后自动关闭客户端；退出码 0 表示通过。详细判据见 `docs/DEV_ENV.md`。
 
+验证 JEI 研究页接线要进世界——JEI 只在登录并收到配方同步后才加载插件，停在标题界面看不到任何研究类别。用 `python verify_startup.py --join-world AutoTest --require-research`，它会以 `-PquickPlayWorld=AutoTest` 直接进 `run/saves/AutoTest`，并额外要求研究类别、插件接入、索引重建三条日志与 U/R 查询命中自检。
+
 ## 文档索引
 
 | 文档 | 用途 |

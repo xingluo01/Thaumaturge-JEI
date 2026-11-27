@@ -20,12 +20,13 @@
 | 生物头 | `zombie_head`、`zombie_wall_head`、`player_head`、`player_wall_head`、`creeper_head`、`creeper_wall_head` |
 | 龙与猪灵 | `dragon_head`、`dragon_wall_head`、`piglin_head`、`piglin_wall_head` |
 
-接口实现（`canStabiliseInfusion` 为真才计入）：
+接口实现（`AltarStabiliser` 及其子接口 `IInfusionStabiliser`，`stabilisesNow`/`canStabiliseInfusion` 为真才计入）：
 
-- `BlockCandleHolder`：`amount = CandleHolderMaterial.stabilization()`，`identity` 为所插蜡烛方块；镜像必须是同类 holder 且同蜡烛，否则对称惩罚为 `-stabilization`。
-- `BlockInlay`：`amount = 0.025`（`STABILISATION`），无对称惩罚。
+- `BlockCandle`（16 色牛脂蜡烛）：`amount = 0.1`（`STANDARD_PAIR_VALUE`），按颜色各自独立衰减，镜像须同色。
+- `BlockCandleHolder`：`amount = CandleHolderMaterial.stabilization()`（黄铜 `0.1`、神秘锭 `0.15`、虚空 `0.2`），`identity` 为所插蜡烛方块；需插蜡烛生效，镜像必须是同类 holder 且同蜡烛，否则对称惩罚为 `-stabilization`。
+- `BlockInlay`：`amount = 0.025`（`STABILIZATION`），无额外对称惩罚。
 
-第三方 `IInfusionStabiliser` 实现或数据包扩展的 tag 条目也计入。JEI 列表从 tag 与注册表动态生成，不硬编码原生物件。
+第三方 `AltarStabiliser` / `IInfusionStabiliser` 实现或数据包扩展的 tag 条目也计入。JEI 列表从 tag 与注册表动态生成，不硬编码原生物件。
 
 ## 配对规则
 
@@ -62,4 +63,7 @@ S(n) = Σ(k=1..n) a(k) = 0.4 × (1 - 0.75^n)
 
 ## 展示口径
 
-JEI 页展示三块内容：当前环境下生效的稳定物清单（含第三方扩展）、按 identity 分组的镜像配对与惩罚提示、头颅类的上述公式与推荐对数。数值用上游接口运行期读取，公式为静态说明；清单随世界/数据包变化刷新。
+JEI 注魔稳定物概览类别（`thaumaturge_jei:infusion_stability`，以注魔矩阵为 Catalyst）沿用研究页的左侧栏与动态高度策略：
+- 左侧首槽（x=2, y=2）：按「基础稳定值 `a` + 衰减归属规则」分组，自动轮换共享同一公式与规则的稳定物（对任一稳定物或注魔矩阵按 U 键均可命中）。
+- 右侧滚动区（x=24, y=2，内容区实宽 136px）：不显示研究页标题与副标题，全部采用短行分段防折行破坏排版，按「单对基础值/上限 + 推荐放置 16–20 个（90%–94% 上限）→ 第 1/5/8/10 对单对与累计速查 → 摆放范围/镜像不对称惩罚与分组衰减规则 → 简洁衰减公式（`a(k)` 与 `S(n)` 独立成行）」顺序展示。
+- 数值在运行期从 `AltarStabiliser` 与 `TTBlockTags.INFUSION_STABILISERS` 动态收集；清单随世界切换与标签/数据包重载自动增量刷新。

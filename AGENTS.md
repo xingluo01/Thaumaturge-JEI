@@ -27,7 +27,7 @@
 ## 硬约定
 
 - **门控不可绕过**：任何 JEI 页面在玩家未完成对应研究页时，标题与正文必须被 Thaumaturge 原生遮蔽文本覆写；不得泄露 `nameKey()`、`textKey()` 译文、前置条目与配方细节。见 `docs/RESEARCH_DISCLOSURE.md`。
-- **只读上游 API**：研究状态经 `KnowledgeAccess.of(player)` / `IPlayerKnowledge` 读取；条目与阶段经 `IResearchEntry` / `IResearchStage` 注册表读取。不反射 Thaumaturge 内部实现，不复制研究或要素表。
+- **只读上游 API**：研究状态经 `PlayerResearchAccess.of(player)` / `PlayerResearch` 读取（`knows` / `hasReachedStage` / `hasCompleted`），不用已弃用的 `KnowledgeAccess` / `IPlayerKnowledge`；条目与阶段经 `IResearchEntry` / `IResearchStage` 注册表读取。不反射 Thaumaturge 内部实现，不复制研究或要素表。
 - **遮蔽文本用上游 key**：`tooltip.thaumaturge.aspect.unknown` / `.short` / `.desc`，不自造替代占位符。
 - **客户端边界**：JEI 运行时代码只在客户端执行；`src/main` 中的类不得直接引用 `net.minecraft.client` 类型，绘制与运行时查询放 `src/client/java`。专用服务端加载本模组不得因缺 JEI 客户端类而崩溃。
 - **稳定物清单不硬编码**：运行期从 `TTBlockTags.INFUSION_STABILISERS` 与 `IInfusionStabiliser` 实现动态收集，支持数据包扩展。见 `docs/INFUSION_STABILITY.md`。
@@ -40,9 +40,12 @@
 ./gradlew compileJava        # 快速查语法
 ./gradlew build              # 全量构建
 ./gradlew runClient          # 实机验证门控与 JEI 页面
+python verify_startup.py --join-world AutoTest --require-research  # 自动进世界验证 JEI 类别与 U/R 查询
 ```
 
 Windows 下双击 `run_client.bat` 等效；脚本保持纯 ASCII 与 CRLF，本机参数放 `docs/local/`。
+
+只跑到标题界面的验证看不到任何 JEI 类别：JEI 要等登录与配方同步之后才加载插件。要验证研究页，必须用 `--join-world`。
 
 ## 读上游源码之前
 
