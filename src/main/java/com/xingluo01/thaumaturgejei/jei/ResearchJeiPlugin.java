@@ -4,6 +4,8 @@ import com.leclowndu93150.thaumaturge.api.research.IResearchEntry;
 import com.leclowndu93150.thaumaturge.api.research.IResearchStage;
 import com.leclowndu93150.thaumaturge.registry.TTItems;
 import com.xingluo01.thaumaturgejei.ThaumaturgeJei;
+import com.xingluo01.thaumaturgejei.aspect.AspectFromItemCatalog;
+import com.xingluo01.thaumaturgejei.aspect.AspectFromItemRecipe;
 import com.xingluo01.thaumaturgejei.research.DisclosureGate;
 import com.xingluo01.thaumaturgejei.research.ResearchLookup;
 import com.xingluo01.thaumaturgejei.research.ResearchPage;
@@ -57,6 +59,10 @@ public final class ResearchJeiPlugin implements IModPlugin {
     public static final RecipeType<StabilityGroup> STABILITY_TYPE =
             RecipeType.create(ThaumaturgeJei.MOD_ID, "infusion_stability", StabilityGroup.class);
 
+    /** 「从物品提取要素」参考页 recipe 类型。 */
+    public static final RecipeType<AspectFromItemRecipe> ASPECT_TYPE =
+            RecipeType.create(ThaumaturgeJei.MOD_ID, "aspect_from_item", AspectFromItemRecipe.class);
+
     private static final ResourceLocation UID = ResourceLocation.fromNamespaceAndPath(ThaumaturgeJei.MOD_ID, "jei");
 
     /** 已交给 JEI 的页面映射，按内容比对支持重载时替换过时页面、避免重复注册。 */
@@ -86,6 +92,14 @@ public final class ResearchJeiPlugin implements IModPlugin {
         StabilityCategory stabilityCategory = new StabilityCategory(helpers.getGuiHelper());
         researchCategory = category;
         registration.addRecipeCategories(category, stabilityCategory);
+        IRecipeCategory<AspectFromItemRecipe> aspectCategory =
+                ResearchAccess.createAspectFromItemCategory(helpers.getGuiHelper());
+        if (aspectCategory == null) {
+            ThaumaturgeJei.LOGGER.warn("JEI 要素参考页类别未注册：客户端桥接尚未接入");
+        } else {
+            registration.addRecipeCategories(aspectCategory);
+            ThaumaturgeJei.LOGGER.info("JEI 要素参考页类别已注册：{}", ASPECT_TYPE.getUid());
+        }
         ThaumaturgeJei.LOGGER.info("JEI 研究类别已注册：{}", TYPE.getUid());
         ThaumaturgeJei.LOGGER.info("JEI 注魔稳定物类别已注册：{}", STABILITY_TYPE.getUid());
     }
@@ -116,6 +130,14 @@ public final class ResearchJeiPlugin implements IModPlugin {
                 }
             }
             ThaumaturgeJei.LOGGER.info("JEI 研究页已注册：{} 页", pages.size());
+        }
+
+        List<AspectFromItemRecipe> aspectRecipes = AspectFromItemCatalog.rebuild(registration);
+        if (aspectRecipes.isEmpty()) {
+            ThaumaturgeJei.LOGGER.info("JEI 要素参考页为空：当前没有带要素的物品");
+        } else {
+            registration.addRecipes(ASPECT_TYPE, aspectRecipes);
+            ThaumaturgeJei.LOGGER.info("JEI 要素参考页已注册：{} 页", aspectRecipes.size());
         }
 
         ResearchAccess.rebuildStabilityCatalog();
@@ -219,6 +241,11 @@ public final class ResearchJeiPlugin implements IModPlugin {
             verifyStabilityLayouts(runtime);
         } catch (RuntimeException exception) {
             ThaumaturgeJei.LOGGER.error("注魔稳定物布局自检异常", exception);
+        }
+        try {
+            verifyAspectLayouts(runtime);
+        } catch (RuntimeException exception) {
+            ThaumaturgeJei.LOGGER.error("要素参考页布局自检异常", exception);
         }
     }
 
@@ -483,6 +510,39 @@ public final class ResearchJeiPlugin implements IModPlugin {
                 failed,
                 ResearchAccess.stabilityCatalog().itemCount(),
                 category.getHeight());
+    }
+
+    /** 要素参考页布局自检：抽样构建布局，确保上游要素槽与自定义渲染器不会在真实页面崩溃。 */
+    private static void verifyAspectLayouts(IJeiRuntime runtime) {
+        List<AspectFromItemRecipe> recipes = AspectFromItemCatalog.recipes();
+        IRecipeCategory<AspectFromItemRecipe> category = runtime.getRecipeManager().getRecipeCategory(ASPECT_TYPE);
+        if (category == null || recipes.isEmpty()) {
+            ThaumaturgeJei.LOGGER.warn("要素参考页布局自检跳过：类别或配方为空");
+            return;
+        }
+        IFocusGroup emptyFocus = runtime.getJeiHelpers().getFocusFactory().getEmptyFocusGroup();
+        int step = Math.max(1, recipes.size() / LAYOUT_SAMPLE);
+        int checked = 0;
+        int failed = 0;
+        for (int index = 0; index < recipes.size() && checked < LAYOUT_SAMPLE; index += step) {
+            AspectFromItemRecipe recipe = recipes.get(index);
+            checked++;
+            try {
+                var layout = runtime.getRecipeManager().createRecipeLayoutDrawable(category, recipe, emptyFocus);
+                if (layout.isEmpty()) {
+                    failed++;
+                    continue;
+                }
+                layout.get().getSlotUnderMouse(0, 0);
+            } catch (RuntimeException exception) {
+                failed++;
+                if (failed == 1) {
+                    ThaumaturgeJei.LOGGER.error("要素参考页布局自检失败：{}", recipe.source(), exception);
+                }
+            }
+        }
+        ThaumaturgeJei.LOGGER.info(
+                "JEI 要素参考页布局自检：抽查 {} 页，失败 {} 页（共 {} 页）", checked, failed, recipes.size());
     }
 
     private static IResearchStage resolveStage(IResearchEntry entry, int stageIndex) {

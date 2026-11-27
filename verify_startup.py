@@ -36,6 +36,7 @@ RESEARCH_MARKERS = (
     "JEI 研究类别已注册",
     "JEI 研究插件已接入运行时",
     "研究索引重建完成",
+    "JEI 要素参考页类别已注册",
 )
 # 运行期自检：样例物品按 U（INPUT）与 R（OUTPUT）聚焦查询都必须命中研究页。
 FOCUS_PATTERN = re.compile(
@@ -43,6 +44,7 @@ FOCUS_PATTERN = re.compile(
 )
 # 布局自检：抽查的页面必须全部构建成功，否则玩家看到的是"该配方已崩溃"。
 LAYOUT_PATTERN = re.compile(r"研究页布局自检：抽查 (\d+) 页，失败 (\d+) 页")
+ASPECT_LAYOUT_PATTERN = re.compile(r"JEI 要素参考页布局自检：抽查 (\d+) 页，失败 (\d+) 页")
 
 
 def read_property(key: str) -> str:
@@ -174,6 +176,17 @@ def verify_client(
                             reason = f"布局自检失败 {layout_failed}/{layout_checked} 页（JEI 会显示『该配方已崩溃』）"
                             evidence.append(layout.group(0))
                             break
+                        aspect_layout = ASPECT_LAYOUT_PATTERN.search(text)
+                        if aspect_layout is None:
+                            result = "TIMEOUT"
+                            reason = "已进入游戏但缺少要素参考页布局自检日志"
+                            continue
+                        aspect_checked, aspect_failed = int(aspect_layout.group(1)), int(aspect_layout.group(2))
+                        if aspect_failed > 0 or aspect_checked <= 0:
+                            result = "FAIL"
+                            reason = f"要素参考页布局自检失败 {aspect_failed}/{aspect_checked} 页"
+                            evidence.append(aspect_layout.group(0))
+                            break
                         uses, recipes = int(focus.group(3)), int(focus.group(4))
                         if uses <= 0 or recipes <= 0:
                             result = "FAIL"
@@ -181,10 +194,11 @@ def verify_client(
                             evidence.append(focus.group(0))
                             break
                         result = "PASS"
-                        reason = "进入世界，研究类别/插件/索引齐全，U 与 R 查询均命中，布局自检无失败"
+                        reason = "进入世界，研究类别/插件/索引齐全，U 与 R 查询均命中，研究页与要素参考页布局自检无失败"
                         evidence.extend(RESEARCH_MARKERS)
                         evidence.append(focus.group(0))
                         evidence.append(layout.group(0))
+                        evidence.append(aspect_layout.group(0))
                         evidence.extend(
                             line.strip()
                             for line in text.splitlines()

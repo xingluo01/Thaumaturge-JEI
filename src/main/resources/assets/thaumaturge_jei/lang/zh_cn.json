@@ -1,6 +1,7 @@
 {
   "jei.thaumaturge_jei.category.research": "魔导手册研究",
   "jei.thaumaturge_jei.category.stability": "注魔稳定物",
+  "jei.thaumaturge_jei.category.aspect_from_item": "从物品提取要素",
   "jei.thaumaturge_jei.stability.slot_hint": "注魔稳定物（每对基础 +%s）",
   "jei.thaumaturge_jei.stability.summary": "单对 +%s | 上限 %s",
   "jei.thaumaturge_jei.stability.recommend.count": "推荐放置 %s–%s 个",

@@ -1,6 +1,7 @@
 {
   "jei.thaumaturge_jei.category.research": "Thaumonomicon Research",
   "jei.thaumaturge_jei.category.stability": "Infusion Stabilizers",
+  "jei.thaumaturge_jei.category.aspect_from_item": "Aspects from Item",
   "jei.thaumaturge_jei.stability.slot_hint": "Infusion Stabilizer (base +%s per pair)",
   "jei.thaumaturge_jei.stability.summary": "+%s/pair | Cap %s",
   "jei.thaumaturge_jei.stability.recommend.count": "Recommend: %s-%s blocks",

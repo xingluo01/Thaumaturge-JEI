@@ -112,6 +112,7 @@ Thaumaturge 原生语言键（`TTEnglishProvider`）：
 | `JEI 研究页查询自检：共 N 页，样例物品 X 命中 U=a / R=b` | `verifyFocusLookup` | `a > 0` 且 `b > 0` |
 | `研究页布局自检：抽查 N 页，失败 M 页` | `verifyLayouts`（下一 tick） | `M == 0` |
 | `研究页披露自检：玩家已解锁条目 K 个` | `verifyLayouts`（下一 tick） | `K >= 0`；`-1` 表示研究数据没绑定上 |
+| `JEI 要素参考页布局自检：抽查 N 页，失败 M 页` | `verifyAspectLayouts`（下一 tick） | `N > 0` 且 `M == 0`；参考页不门控，只验证槽位与要素渲染器不崩 |
 
 **布局自检为什么必要**：只统计注册数量发现不了绘制期异常。控件实参顺序传反时注册一切正常，但玩家点开页面只会看到"该配方已崩溃"。自检会抽 8 页真正构建一次 recipe 布局，并通过 `getSlotUnderMouse` 触发 `createRecipeExtras`——这是公开 API 里唯一无参且会走到 `ensureRecipeExtrasAreCreated` 的入口。
 

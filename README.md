@@ -9,6 +9,7 @@
 1. **研究知识披露**：JEI 中展示 Thaumonomicon 的研究条目、阶段正文与关联物品，标题和正文只在玩家完成对应研究页后可读。
 2. **门控遮蔽**：未解锁时，标题与正文用 Thaumaturge 原生遮蔽文本（`tooltip.thaumaturge.aspect.unknown*`）覆写，不泄露条目名、正文、前置与配方信息。规则见 `docs/RESEARCH_DISCLOSURE.md`。
 3. **注魔稳定参考**：JEI 中列出当前生效的稳定物（含数据包扩展），给出头颅类的 `0.75` 衰减公式与最优放置数。推导见 `docs/INFUSION_STABILITY.md`。
+4. **从物品提取要素**：JEI 中按物品列出它蒸馏能给出的要素与数量，数据取自 Thaumaturge 的 `AspectIndexAccess`；版式与上游要素页同源。见 `docs/ARCHITECTURE.md`。
 
 不改 Thaumaturge 本体行为，不绕过研究门控，不打包上游模组。
 

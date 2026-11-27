@@ -1,11 +1,14 @@
 package com.xingluo01.thaumaturgejei.jei;
 
+import com.xingluo01.thaumaturgejei.aspect.AspectFromItemRecipe;
 import com.xingluo01.thaumaturgejei.research.ResearchLookup;
 import com.xingluo01.thaumaturgejei.stability.StabilityCatalog;
 import java.util.List;
 import java.util.function.Supplier;
 import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.gui.widgets.IRecipeExtrasBuilder;
+import mezz.jei.api.helpers.IGuiHelper;
+import mezz.jei.api.recipe.category.IRecipeCategory;
 import mezz.jei.api.registration.IAdvancedRegistration;
 import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.network.chat.Component;
@@ -31,6 +34,9 @@ public final class ResearchAccess {
 
         /** 创建顶部标题与研究篇章副标题的客户端缩放绘制对象；不可用时返回 null。 */
         IDrawable createHeaderDrawable(int width, Component title, Component categoryLine);
+
+        /** 创建覆写 draw（含 GuiGraphics）的要素参考页类别；不可用时返回 null。 */
+        IRecipeCategory<AspectFromItemRecipe> createAspectFromItemCategory(IGuiHelper helper);
 
         /** 根据当前 JEI 配方窗口与 GUI 缩放倍率计算研究页理想高度，避免非 4x 缩放下留白过多。 */
         int preferredPageHeight(int minHeight, int maxHeight, int defaultHeight);
@@ -101,6 +107,12 @@ public final class ResearchAccess {
     public static IDrawable createHeaderDrawable(int width, Component title, Component categoryLine) {
         ClientBridge current = bridge;
         return current == null ? null : current.createHeaderDrawable(width, title, categoryLine);
+    }
+
+    /** 创建「从物品提取要素」客户端类别；未接客户端时返回 null，调用方跳过注册。 */
+    public static IRecipeCategory<AspectFromItemRecipe> createAspectFromItemCategory(IGuiHelper helper) {
+        ClientBridge current = bridge;
+        return current == null ? null : current.createAspectFromItemCategory(helper);
     }
 
     /** 根据当前窗口与 GUI 缩放计算研究页动态高度；未接客户端时回退默认值。 */

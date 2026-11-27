@@ -1,5 +1,6 @@
 package com.xingluo01.thaumaturgejei.client;
 
+import com.xingluo01.thaumaturgejei.aspect.AspectFromItemRecipe;
 import com.xingluo01.thaumaturgejei.jei.ResearchAccess;
 import com.xingluo01.thaumaturgejei.jei.ResearchJeiPlugin;
 import com.xingluo01.thaumaturgejei.research.ResearchLookup;
@@ -8,6 +9,8 @@ import java.util.Optional;
 import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.gui.handlers.IGuiProperties;
 import mezz.jei.api.gui.widgets.IRecipeExtrasBuilder;
+import mezz.jei.api.helpers.IGuiHelper;
+import mezz.jei.api.recipe.category.IRecipeCategory;
 import mezz.jei.api.registration.IAdvancedRegistration;
 import mezz.jei.api.runtime.IJeiRuntime;
 import mezz.jei.api.runtime.IRecipesGui;
@@ -69,6 +72,11 @@ public final class ResearchClientBridge implements ResearchAccess.ClientBridge {
     @Override
     public IDrawable createHeaderDrawable(int width, Component title, Component categoryLine) {
         return ResearchHeaderDrawable.create(width, title, categoryLine);
+    }
+
+    @Override
+    public IRecipeCategory<AspectFromItemRecipe> createAspectFromItemCategory(IGuiHelper helper) {
+        return new AspectFromItemCategory(helper);
     }
 
     @Override
