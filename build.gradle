@@ -28,10 +28,10 @@ repositories {
 }
 
 // Dev runtime mods never enter the published jar. MDG's runClient uses clientRuntimeClasspath,
-// which does not inherit localRuntime unless the second line is present.
+// which does not inherit localRuntime unless the second line is present. The client configuration
+// is attached after the client source set is declared (see below).
 configurations {
     runtimeClasspath.extendsFrom localRuntime
-    clientRuntimeClasspath.extendsFrom localRuntime
 }
 
 // Upstream APIs stay compile-only; the dev client loads both mods through localRuntime.
@@ -74,17 +74,38 @@ dependencies {
     localRuntime "maven.modrinth:mezzconfiggui:mc1.21.1-0.5.5"
 }
 
+// client 源集只放运行时查询桥接；main 侧 JEI 类别不引用 net.minecraft.client。
+sourceSets {
+    client {
+        compileClasspath += main.output + main.compileClasspath
+        runtimeClasspath += main.output + main.runtimeClasspath
+    }
+}
+configurations {
+    clientRuntimeClasspath.extendsFrom localRuntime
+}
+
 neoForge {
     version = project.neo_version
 
     mods {
         "${mod_id}" {
             sourceSet(sourceSets.main)
+            sourceSet(sourceSets.client)
         }
     }
 
     runs {
-        client { client() }
+        client {
+            client()
+            sourceSet = sourceSets.client
+            // 自动化验证用：-PquickPlayWorld=<存档目录名> 直接进入世界。
+            // JEI 的插件加载要等到登录 + 配方同步之后，停在标题界面的启动验证看不到任何 JEI 类别。
+            if (project.hasProperty('quickPlayWorld')) {
+                programArgument '--quickPlaySingleplayer'
+                programArgument project.property('quickPlayWorld').toString()
+            }
+        }
         server { server() }
         data { data() }
         gameTestServer {
@@ -124,4 +145,15 @@ tasks.withType(JavaCompile).configureEach {
 
 processResources {
     duplicatesStrategy = DuplicatesStrategy.INCLUDE
+}
+
+// client 源集包含客户端桥接、标题绘制、魔导手册槽与前置跳转兼容层；
+// 需随 main 一起打入成品 jar，专用服务端由 @EventBusSubscriber(Dist.CLIENT) 隔离不加载。
+tasks.named('jar', Jar) {
+    from(sourceSets.client.output)
+    exclude '**/.gitkeep'
+}
+
+tasks.named('sourcesJar', Jar) {
+    from(sourceSets.client.allSource)
 }
