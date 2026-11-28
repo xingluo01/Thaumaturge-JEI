@@ -89,6 +89,23 @@ jobs:
           echo "Resolved Modrinth project $MODRINTH_PROJECT -> $project_id"
           echo "MODRINTH_PROJECT_ID_RESOLVED=${project_id}" >> "$GITHUB_ENV"
 
+      - name: Check existing Modrinth version
+        id: modrinth_version
+        if: ${{ env.DRY_RUN != 'true' }}
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          versions=$(curl -fsSL -H "Authorization: $MODRINTH_TOKEN" \
+            "https://api.modrinth.com/v2/project/${MODRINTH_PROJECT_ID_RESOLVED}/version")
+          if echo "$versions" | jq -e --arg ver "$VERSION" 'any(.[]; .version_number == $ver)' >/dev/null; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Modrinth already has version $VERSION; skipping Modrinth upload"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Build
         run: |
           chmod +x gradlew
@@ -143,7 +160,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: Publish to Modrinth
-        if: ${{ env.DRY_RUN != 'true' }}
+        if: ${{ env.DRY_RUN != 'true' && steps.modrinth_version.outputs.exists != 'true' }}
         uses: Kir-Antipov/mc-publish@v3.3.0
         with:
           modrinth-id: ${{ env.MODRINTH_PROJECT_ID_RESOLVED }}

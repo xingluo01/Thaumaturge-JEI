@@ -22,6 +22,7 @@ Modrinth 新项目在草稿态下没有版本时不会进入审核。用 `.githu
 - 上传版本必须带文件，不能用空版本；首个版本建议就是 `0.1.0`。
 - 项目 slug 可用，workflow 会先经带 token 的项目 API 解析成 id，草稿态也能解析。
 - 若只想在网页手动点提交审核，把 `submit_for_review` 设为 `false`。
+- 引导上传过的版本号会被 `release.yml` 识别：同号版本不再向 Modrinth 重传，流程继续走 CurseForge 与 GitHub Release，避免同号重发导致后续平台中断。
 
 ## 一、触发与顺序
 
