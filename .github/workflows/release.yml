@@ -106,6 +106,19 @@ jobs:
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Resolve platform skips
+        id: skips
+        env:
+          SKIP_CURSEFORGE_VERSION: ${{ vars.SKIP_CURSEFORGE_VERSION }}
+        run: |
+          set -euo pipefail
+          if [ "$SKIP_CURSEFORGE_VERSION" = "${{ steps.meta.outputs.version }}" ]; then
+            echo "curseforge=true" >> "$GITHUB_OUTPUT"
+            echo "CurseForge already has version ${{ steps.meta.outputs.version }}; skipping upload"
+          else
+            echo "curseforge=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Build
         run: |
           chmod +x gradlew
@@ -177,7 +190,7 @@ jobs:
           fail-mode: fail
 
       - name: Publish to CurseForge
-        if: ${{ env.DRY_RUN != 'true' }}
+        if: ${{ env.DRY_RUN != 'true' && steps.skips.outputs.curseforge != 'true' }}
         uses: itsmeow/curseforge-upload@v3.1.2
         with:
           token: ${{ secrets.CURSEFORGE_TOKEN }}
