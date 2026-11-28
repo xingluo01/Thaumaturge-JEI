@@ -151,7 +151,7 @@ jobs:
             -X PATCH \
             -H "Authorization: $MODRINTH_TOKEN" \
             -H 'Content-Type: application/json' \
-            -d '{"requested_status":"approved"}' \
+            -d '{"categories":["utility","magic"],"requested_status":"approved"}' \
             "https://api.modrinth.com/v2/project/${MODRINTH_PROJECT}")
           if [ "$code" != "204" ]; then
             echo "::error::Failed to submit project for review (HTTP $code)"
