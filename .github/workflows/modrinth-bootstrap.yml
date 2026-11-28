@@ -1,0 +1,161 @@
+name: Bootstrap Modrinth
+
+# 一次性引导：Modrinth 新项目必须先有首个版本才能进入审核。
+# 本工作流只上传第一个版本到 Modrinth，不碰 CurseForge / GitHub Release；
+# 项目审核通过后，后续版本照常走 release.yml 的 tag 发布链。
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: First version to upload (e.g. 0.1.0)
+        required: true
+        type: string
+        default: '0.1.0'
+      submit_for_review:
+        description: Submit the draft project for review after uploading
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: modrinth-bootstrap-${{ inputs.version }}
+  cancel-in-progress: false
+
+jobs:
+  bootstrap:
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version }}
+      SUBMIT: ${{ inputs.submit_for_review }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve version and artifact
+        id: meta
+        run: |
+          set -euo pipefail
+          version="${VERSION#v}"
+          mod_id=$(sed -n 's/^mod_id=//p' gradle.properties | head -n 1)
+          test -n "$version" && test -n "$mod_id"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "mod_id=${mod_id}" >> "$GITHUB_OUTPUT"
+          echo "JAR=build/libs/${mod_id}-1.21.1-neoforge-${version}.jar" >> "$GITHUB_ENV"
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Validate bootstrap configuration
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
+          MODRINTH_DEPENDENCIES: ${{ vars.MODRINTH_DEPENDENCIES }}
+        run: |
+          set -euo pipefail
+          for name in MODRINTH_TOKEN MODRINTH_PROJECT_ID MODRINTH_DEPENDENCIES; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing $name. Configure it in Settings -> Secrets and variables -> Actions."
+              exit 1
+            fi
+          done
+
+      - name: Build
+        run: |
+          chmod +x gradlew
+          ./gradlew build --stacktrace -Pmod_version=${{ steps.meta.outputs.version }}
+
+      - name: Assert the artifact exists
+        run: |
+          set -euo pipefail
+          test -f "$JAR" || { echo "::error::Expected artifact missing: $JAR"; exit 1; }
+
+      - name: Collect changelog
+        id: changelog
+        run: |
+          set -euo pipefail
+          version="${{ steps.meta.outputs.version }}"
+          body=""
+          if [ -f CHANGELOG.md ]; then
+            body=$(awk -v ver="$version" '
+              index($0, "## [") == 1 {
+                if (found) exit
+                if (index($0, "[" ver "]") > 0) { found = 1; next }
+              }
+              found { print }
+            ' CHANGELOG.md | sed -e '/./,$!d')
+          fi
+          if [ -z "$body" ]; then
+            echo "::error::CHANGELOG.md has no [${version}] section"
+            exit 1
+          fi
+          {
+            echo "body<<CHANGELOG_EOF"
+            echo "# Thaumaturge JEI Research $version"
+            echo
+            echo "$body"
+            echo
+            echo "CHANGELOG_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Resolve Modrinth project id
+        id: project
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          MODRINTH_PROJECT: ${{ vars.MODRINTH_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+          response=$(curl -fsSL -H "Authorization: $MODRINTH_TOKEN" \
+            "https://api.modrinth.com/v2/project/${MODRINTH_PROJECT}")
+          project_id=$(echo "$response" | jq -r '.id')
+          if [ -z "$project_id" ] || [ "$project_id" = "null" ]; then
+            echo "::error::Cannot resolve Modrinth project: $MODRINTH_PROJECT"
+            exit 1
+          fi
+          echo "Resolved Modrinth project $MODRINTH_PROJECT -> $project_id"
+          echo "id=${project_id}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload first version to Modrinth
+        uses: Kir-Antipov/mc-publish@v3.3.0
+        with:
+          modrinth-id: ${{ steps.project.outputs.id }}
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          files: ${{ env.JAR }}
+          name: Thaumaturge JEI Research ${{ steps.meta.outputs.version }}
+          version: ${{ steps.meta.outputs.version }}
+          version-type: release
+          changelog: ${{ steps.changelog.outputs.body }}
+          modrinth-dependencies: ${{ vars.MODRINTH_DEPENDENCIES }}
+          game-versions: 1.21.1
+          loaders: neoforge
+          java: '21'
+          fail-mode: fail
+
+      - name: Submit draft project for review
+        if: ${{ env.SUBMIT == 'true' }}
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          MODRINTH_PROJECT: ${{ steps.project.outputs.id }}
+        run: |
+          set -euo pipefail
+          code=$(curl -sS -o /tmp/modrinth-submit.json -w '%{http_code}' \
+            -X PATCH \
+            -H "Authorization: $MODRINTH_TOKEN" \
+            -H 'Content-Type: application/json' \
+            -d '{"requested_status":"approved"}' \
+            "https://api.modrinth.com/v2/project/${MODRINTH_PROJECT}")
+          if [ "$code" != "204" ]; then
+            echo "::error::Failed to submit project for review (HTTP $code)"
+            cat /tmp/modrinth-submit.json
+            exit 1
+          fi
+          echo "Submitted Modrinth project ${MODRINTH_PROJECT} for review"

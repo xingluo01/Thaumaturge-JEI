@@ -14,6 +14,15 @@
 
 标准策略采用 **A 的 tag 触发 + 顺序发布**，吸收 T 的版本覆盖与 E 的预演/保护做法。
 
+## 首次 Modrinth 审核
+
+Modrinth 新项目在草稿态下没有版本时不会进入审核。用 `.github/workflows/modrinth-bootstrap.yml` 做一次性引导：手动触发 → 构建指定版本 → 只上传首个版本到 Modrinth → `PATCH /v2/project/{id}` 提交 `requested_status: approved`。该流程不碰 CurseForge 与 GitHub Release；审核通过后，后续版本回到 `release.yml` 的 tag 链。
+
+- token 需要 `VERSION_CREATE` 上传文件；若要自动提交审核，还需要 `PROJECT_WRITE`。
+- 上传版本必须带文件，不能用空版本；首个版本建议就是 `0.1.0`。
+- 项目 slug 可用，workflow 会先经带 token 的项目 API 解析成 id，草稿态也能解析。
+- 若只想在网页手动点提交审核，把 `submit_for_review` 设为 `false`。
+
 ## 一、触发与顺序
 
 1. 主触发：`push.tags: ['v*']`。tag 名即版本源，`version = ${TAG#v}`。
