@@ -11,6 +11,7 @@ SemVer `MAJOR.MINOR.PATCH`：不兼容改动升 MAJOR，向后兼容的新内容
 3. `memory/YYYY-MM-DD.md` 写清本轮验证证据；`memory/MEMORY.md` 中受影响的结论更新验证日期。
 4. `docs/TODO.md` 中已完成项移除；兼容层的退出计划仍有明确责任人与目标版本。
 5. 依赖坐标、版本地板、`neoforge.mods.toml` 区间三处一致。
+6. 协议标识 `mod_license`、根目录 `LICENSE` 与两个平台注册页保持一致。
 
 ## 发布
 

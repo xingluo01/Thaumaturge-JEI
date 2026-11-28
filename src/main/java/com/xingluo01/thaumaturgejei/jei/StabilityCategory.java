@@ -14,6 +14,7 @@ import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.network.chat.FormattedText;
 
 /**
@@ -44,7 +45,7 @@ public final class StabilityCategory implements IRecipeCategory<StabilityGroup> 
     private final IDrawable icon;
 
     public StabilityCategory(IGuiHelper guiHelper) {
-        this.icon = guiHelper.createDrawableItemLike(TTItems.INFUSION_MATRIX.get());
+        this.icon = guiHelper.createDrawableItemLike(TTItems.CANDLES.get(DyeColor.WHITE).get());
     }
 
     @Override

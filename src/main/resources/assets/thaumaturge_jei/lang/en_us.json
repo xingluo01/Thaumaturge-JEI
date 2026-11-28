@@ -27,7 +27,6 @@
   "jei.thaumaturge_jei.slot.after": "Unlocked by Research",
   "jei.thaumaturge_jei.status.prerequisites_met": "Prerequisites met; complete this research in the Thaumonomicon.",
   "jei.thaumaturge_jei.book.open_hint": "Click to open in Thaumonomicon",
-  "jei.thaumaturge_jei.book.missing_hint": "Carry a Thaumonomicon to open this entry",
   "jei.thaumaturge_jei.compat.jump_research": "Press [%s] to view research page",
   "jei.thaumaturge_jei.prereq.label": "Prerequisite Research",
   "jei.thaumaturge_jei.prereq.prev_stage": "Previous Research Stage",

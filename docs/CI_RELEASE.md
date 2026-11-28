@@ -36,8 +36,10 @@
 |---|---|---|
 | `MODRINTH_TOKEN` | Secret | Modrinth PAT，发版至少 `VERSION_CREATE`；改版本元数据另需 `VERSION_WRITE` / `PROJECT_WRITE` |
 | `CURSEFORGE_TOKEN` | Secret | CurseForge 账户 token（UUID 形），用于上传；不是 console API key |
-| `MODRINTH_PROJECT_ID` | Variable | Modrinth 项目 id 或 slug |
+| `MODRINTH_PROJECT_ID` | Variable | Modrinth 项目 id 或 slug；发布前由 workflow 经 API 解析成 id |
 | `CURSEFORGE_PROJECT_ID` | Variable | CurseForge **数字**项目 id，不能用 slug |
+| `MODRINTH_DEPENDENCIES` | Variable | mc-publish 依赖串；当前 `jei@19.70.0.469(required)`，Thaumaturge 上 Modrinth 后补 |
+| `CURSEFORGE_RELATIONS` | Variable | relations slug 串，逗号后不加空格；当前 `jei,thaumaturge` |
 | `GITHUB_TOKEN` | 内建 | `permissions: contents: write`，创建 Release 与附件 |
 
 规约：CI 启动时逐个检查变量非空，缺失即 `exit 1` 并给出可操作提示，不带空值继续。凭据不写进 workflow 文件、不进日志。

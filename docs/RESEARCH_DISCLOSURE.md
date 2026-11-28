@@ -60,7 +60,7 @@ JEI 页面以物品为入口，建立反向索引 `item id → Set<(entryId, sta
 左侧纵向独立 18×18 标准槽：
 - 第 1 行（x=2, y=2）：研究前物品槽（`INPUT` / U 键）；无研究前物品时留空。
 - 第 2 行（x=2, y=24，固定位于第二格，不因缺少研究前物品上移）：研究后物品槽（`OUTPUT` / R 键）；无研究后物品时留空。未完成时仅以隐形成分保留 JEI 输出索引，并在该坐标绘制标准槽背景 + 16×16 等比缩放的 `thaumaturge:textures/aspects/_unknown.png` 与上游原生未知 tooltip。
-- 第 3 行（x=2, y=46）：魔导手册跳转槽（客户端 `ThaumonomiconSlotWidget` 绘制）。玩家持有任一 `ThaumonomiconItem`（含普通版与作弊版）且本页可读时全彩点亮，左键点击直接跳转至魔导手册 `EntryDetailScreen` 对应书页；未持有魔导手册时在物品上方叠加灰度覆盖层（`z=200`）；研究未解锁时叠加神秘使未知问号覆盖层，不可点击且悬停提示严格只显示上游原生遮蔽文本。
+- 第 3 行（x=2, y=46）：魔导手册跳转槽（客户端 `ThaumonomiconSlotWidget` 绘制）。本页可读时书本图标全彩显示并支持悬停高亮，左键点击直接跳转至魔导手册 `EntryDetailScreen` 对应书页；不要求玩家携带魔导手册（上游快捷键可打开手册）。研究未解锁时叠加神秘使未知问号覆盖层，不可点击且悬停提示严格只显示上游原生遮蔽文本。
 - 第 4 行起（x=2, y=68 起，每行步进 22px）：血缘最近前置研究快捷跳转槽（客户端 `PrerequisiteSlotWidget` 绘制）。由 `ResearchLookup.nearestPrerequisites` 计算最近前置（阶段 `N > 0` 仅指向本条目 `N-1` 阶段；阶段 0 取条目直接 `parents` 中优先显式非 `~` 连线并做传递规约后的极小集合，过滤掉无研究页的 `scanned/...` 触发键）。按当前动态页面高度垂直列出多个槽位，若最近前置数超过可用行数，则末槽承接剩余全部前置并定时轮换（悬停暂停）；图标复用 Thaumaturge 原生 `EntryIconRenderer` 绘制研究对应 icon，未解锁前置在 icon 上方叠加与魔导手册同款的压暗与未知问号覆盖层且悬停隐藏译名（不泄露 `nameKey`），点击跳转到对应前置的 JEI 研究页（未解锁前置同样允许点击回溯，进入后由目标页 `DisclosureGate` 独立门控）。
 
 右侧顶部（x=24, y=2）为固定标题头（客户端 `ResearchHeaderDrawable` 绘制：标题加粗下划线并放大至 11/9 倍，下方所属研究篇章取 `CategoryComponents.name` 经灰色缩小至 8/9 倍；未达可读阶段时两者均走上游 `???`，绝不泄露分类名），标题头下方紧接可滚动正文区 `IScrollBoxWidget`。

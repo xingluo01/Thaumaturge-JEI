@@ -64,14 +64,30 @@ jobs:
           CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
           MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
           CURSEFORGE_PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID }}
+          MODRINTH_DEPENDENCIES: ${{ vars.MODRINTH_DEPENDENCIES }}
+          CURSEFORGE_RELATIONS: ${{ vars.CURSEFORGE_RELATIONS }}
         run: |
           set -euo pipefail
-          for name in MODRINTH_TOKEN CURSEFORGE_TOKEN MODRINTH_PROJECT_ID CURSEFORGE_PROJECT_ID; do
+          for name in MODRINTH_TOKEN CURSEFORGE_TOKEN MODRINTH_PROJECT_ID CURSEFORGE_PROJECT_ID MODRINTH_DEPENDENCIES CURSEFORGE_RELATIONS; do
             if [ -z "${!name}" ]; then
               echo "::error::Missing $name. Configure it in Settings -> Secrets and variables -> Actions."
               exit 1
             fi
           done
+
+      - name: Resolve Modrinth project id
+        if: ${{ env.DRY_RUN != 'true' }}
+        env:
+          MODRINTH_PROJECT: ${{ vars.MODRINTH_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+          project_id=$(curl -fsSL "https://api.modrinth.com/v2/project/${MODRINTH_PROJECT}" | jq -r '.id')
+          if [ -z "$project_id" ] || [ "$project_id" = "null" ]; then
+            echo "::error::Cannot resolve Modrinth project: $MODRINTH_PROJECT"
+            exit 1
+          fi
+          echo "Resolved Modrinth project $MODRINTH_PROJECT -> $project_id"
+          echo "MODRINTH_PROJECT_ID_RESOLVED=${project_id}" >> "$GITHUB_ENV"
 
       - name: Build
         run: |
@@ -119,7 +135,7 @@ jobs:
           echo "changelog source: $SOURCE (${#BODY} chars)"
           {
             echo "body<<CHANGELOG_EOF"
-            echo "# ${{ steps.meta.outputs.mod_id }} $VERSION"
+            echo "# Thaumaturge JEI Research $VERSION"
             echo
             echo "$BODY"
             echo
@@ -130,13 +146,14 @@ jobs:
         if: ${{ env.DRY_RUN != 'true' }}
         uses: Kir-Antipov/mc-publish@v3.3.0
         with:
-          modrinth-id: ${{ vars.MODRINTH_PROJECT_ID }}
+          modrinth-id: ${{ env.MODRINTH_PROJECT_ID_RESOLVED }}
           modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
           files: ${{ env.JAR }}
-          name: ${{ steps.meta.outputs.mod_id }} ${{ steps.meta.outputs.version }}
+          name: Thaumaturge JEI Research ${{ steps.meta.outputs.version }}
           version: ${{ steps.meta.outputs.version }}
           version-type: release
           changelog: ${{ steps.changelog.outputs.body }}
+          modrinth-dependencies: ${{ vars.MODRINTH_DEPENDENCIES }}
           game-versions: 1.21.1
           loaders: neoforge
           java: '21'
@@ -150,7 +167,7 @@ jobs:
           project_id: ${{ vars.CURSEFORGE_PROJECT_ID }}
           game_endpoint: minecraft
           file_path: ${{ env.JAR }}
-          display_name: ${{ steps.meta.outputs.mod_id }} ${{ steps.meta.outputs.version }} [NeoForge 1.21.1]
+          display_name: Thaumaturge JEI Research ${{ steps.meta.outputs.version }} [NeoForge 1.21.1]
           release_type: release
           changelog: ${{ steps.changelog.outputs.body }}
           changelog_type: markdown

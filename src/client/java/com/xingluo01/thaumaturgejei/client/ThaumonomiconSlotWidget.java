@@ -4,7 +4,6 @@ import com.leclowndu93150.thaumaturge.api.research.IResearchEntry;
 import com.leclowndu93150.thaumaturge.api.research.IResearchStage;
 import com.leclowndu93150.thaumaturge.client.screen.research.EntryDetailScreen;
 import com.leclowndu93150.thaumaturge.client.screen.research.ThaumonomiconBrowserScreen;
-import com.leclowndu93150.thaumaturge.content.research.book.ThaumonomiconItem;
 import com.leclowndu93150.thaumaturge.registry.TTItems;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -34,9 +33,8 @@ import org.lwjgl.glfw.GLFW;
  *
  * <p>视觉与交互规则：
  * <ul>
- *   <li>玩家持有魔导手册（背包/主副手含 {@link ThaumonomiconItem} 及其子类）且研究可读时：
- *       全彩点亮，悬停高亮，左键点击直接跳转到魔导手册对应研究书页；</li>
- *   <li>未持有魔导手册时：在书本图标上方叠加灰度覆盖层，不可点击；</li>
+ *   <li>研究可读时：书本图标全彩显示，悬停高亮，左键点击直接跳转到魔导手册对应研究书页；
+ *       不要求玩家持有魔导手册，魔导手册可通过上游快捷键打开；</li>
  *   <li>研究未解锁（不可读）时：叠加神秘使原生未知问号覆盖层（{@code thaumaturge:textures/aspects/_unknown.png}），
  *       不可点击，且悬停提示严格只显示上游原生遮蔽文本，不泄露任何条目信息。</li>
  * </ul>
@@ -45,9 +43,7 @@ final class ThaumonomiconSlotWidget implements IRecipeWidget, IJeiInputHandler {
     private static final int SLOT_SIZE = 16;
     /** 物品渲染深度位于 z=150，覆盖层与问号图标必须抬高到其上方才能正确遮盖。 */
     private static final float OVERLAY_Z = 200.0f;
-    /** 未持有魔导手册时的灰度覆盖层颜色。 */
-    private static final int GRAY_OVERLAY_COLOR = 0xAA3A3A3A;
-    /** 持有手册但研究未解锁时的轻压暗底色，使问号覆盖层更清晰。 */
+    /** 研究未解锁时的轻压暗底色，使问号覆盖层更清晰。 */
     private static final int LOCKED_SCRIM_COLOR = 0x66181818;
     /** 点亮态鼠标悬停高亮色，与原版/JEI 物品槽交互反馈一致。 */
     private static final int HOVER_HIGHLIGHT_COLOR = 0x55FFFFFF;
@@ -55,8 +51,6 @@ final class ThaumonomiconSlotWidget implements IRecipeWidget, IJeiInputHandler {
             ResourceLocation.fromNamespaceAndPath("thaumaturge", "textures/aspects/_unknown.png");
     private static final Component OPEN_HINT =
             Component.translatable("jei.thaumaturge_jei.book.open_hint").withStyle(ChatFormatting.GREEN);
-    private static final Component MISSING_HINT =
-            Component.translatable("jei.thaumaturge_jei.book.missing_hint").withStyle(ChatFormatting.GRAY);
 
     private final ScreenPosition position;
     private final ScreenRectangle area;
@@ -88,24 +82,16 @@ final class ThaumonomiconSlotWidget implements IRecipeWidget, IJeiInputHandler {
     @Override
     public void drawWidget(GuiGraphics guiGraphics, double mouseX, double mouseY) {
         Player player = currentPlayer();
-        ItemStack carried = findCarriedThaumonomicon(player);
-        boolean hasBook = !carried.isEmpty();
         boolean readable = isCurrentlyReadable(player);
-        ItemStack displayStack = hasBook ? carried : defaultBookStack();
 
-        guiGraphics.renderItem(displayStack, 0, 0);
+        guiGraphics.renderItem(defaultBookStack(), 0, 0);
 
         PoseStack pose = guiGraphics.pose();
         pose.pushPose();
         try {
             pose.translate(0.0f, 0.0f, OVERLAY_Z);
-            if (!hasBook) {
-                guiGraphics.fill(0, 0, SLOT_SIZE, SLOT_SIZE, GRAY_OVERLAY_COLOR);
-            }
             if (!readable) {
-                if (hasBook) {
-                    guiGraphics.fill(0, 0, SLOT_SIZE, SLOT_SIZE, LOCKED_SCRIM_COLOR);
-                }
+                guiGraphics.fill(0, 0, SLOT_SIZE, SLOT_SIZE, LOCKED_SCRIM_COLOR);
                 RenderSystem.enableBlend();
                 guiGraphics.blit(
                         UNKNOWN_ICON_TEXTURE,
@@ -118,7 +104,7 @@ final class ThaumonomiconSlotWidget implements IRecipeWidget, IJeiInputHandler {
                         SLOT_SIZE,
                         SLOT_SIZE);
                 RenderSystem.disableBlend();
-            } else if (hasBook && isInsideWidget(mouseX, mouseY)) {
+            } else if (isInsideWidget(mouseX, mouseY)) {
                 guiGraphics.fill(0, 0, SLOT_SIZE, SLOT_SIZE, HOVER_HIGHLIGHT_COLOR);
             }
         } finally {
@@ -136,11 +122,8 @@ final class ThaumonomiconSlotWidget implements IRecipeWidget, IJeiInputHandler {
             tooltip.addAll(DisclosureGate.unknownItemTooltip());
             return;
         }
-        ItemStack carried = findCarriedThaumonomicon(player);
-        boolean hasBook = !carried.isEmpty();
-        ItemStack displayStack = hasBook ? carried : defaultBookStack();
-        tooltip.add(displayStack.getHoverName());
-        tooltip.add(hasBook ? OPEN_HINT : MISSING_HINT);
+        tooltip.add(defaultBookStack().getHoverName());
+        tooltip.add(OPEN_HINT);
     }
 
     @Override
@@ -153,7 +136,7 @@ final class ThaumonomiconSlotWidget implements IRecipeWidget, IJeiInputHandler {
             return false;
         }
         Player player = currentPlayer();
-        if (player == null || findCarriedThaumonomicon(player).isEmpty() || !isCurrentlyReadable(player)) {
+        if (player == null || !isCurrentlyReadable(player)) {
             return false;
         }
         if (!input.isSimulate()) {
@@ -188,27 +171,6 @@ final class ThaumonomiconSlotWidget implements IRecipeWidget, IJeiInputHandler {
         }
         IResearchStage stage = entry.stages().get(stageIndex);
         return DisclosureGate.isTextReadable(player, entryId, stageIndex, entry, stage);
-    }
-
-    /** 检查玩家主手、副手与物品栏中是否持有任一魔导手册（含普通版与作弊版）。 */
-    static ItemStack findCarriedThaumonomicon(Player player) {
-        if (player == null) {
-            return ItemStack.EMPTY;
-        }
-        ItemStack main = player.getMainHandItem();
-        if (main.getItem() instanceof ThaumonomiconItem) {
-            return main;
-        }
-        ItemStack offhand = player.getOffhandItem();
-        if (offhand.getItem() instanceof ThaumonomiconItem) {
-            return offhand;
-        }
-        for (ItemStack stack : player.getInventory().items) {
-            if (!stack.isEmpty() && stack.getItem() instanceof ThaumonomiconItem) {
-                return stack;
-            }
-        }
-        return ItemStack.EMPTY;
     }
 
     private static ItemStack defaultBookStack() {

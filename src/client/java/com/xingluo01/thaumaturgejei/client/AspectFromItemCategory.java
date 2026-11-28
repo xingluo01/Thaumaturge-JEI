@@ -48,7 +48,7 @@ public final class AspectFromItemCategory implements IRecipeCategory<AspectFromI
     private final AspectFromStacksCategory template;
 
     public AspectFromItemCategory(IGuiHelper helper) {
-        this.icon = helper.createDrawableItemStack(new ItemStack(TTItems.THAUMONOMICON.get()));
+        this.icon = helper.createDrawableItemStack(new ItemStack(TTItems.SMELTER_BASIC.get()));
         this.template = new AspectFromStacksCategory(helper);
     }
 

@@ -46,6 +46,10 @@ Windows 下可直接双击 `run_client.bat` 启动 dev 客户端（失败时保�
 
 `memory/` 是人工维护的迭代与踩坑记录，与工具采样目录无关。写入前读 `docs/MEMORY_CONVENTIONS.md`。
 
+## 许可证
+
+AGPL-3.0-only。完整条款见 [LICENSE](LICENSE)。
+
 ## 变更历史
 
 已发布内容见 `CHANGELOG.md`，未发布改动写 `CHANGELOG_UNRELEASED.md`。

@@ -2,6 +2,7 @@ package com.xingluo01.thaumaturgejei.jei;
 
 import com.leclowndu93150.thaumaturge.api.research.IResearchEntry;
 import com.leclowndu93150.thaumaturge.api.research.IResearchStage;
+import com.leclowndu93150.thaumaturge.registry.TTItems;
 import com.xingluo01.thaumaturgejei.research.DisclosureGate;
 import com.xingluo01.thaumaturgejei.research.ResearchLookup;
 import com.xingluo01.thaumaturgejei.research.ResearchPage;
@@ -64,7 +65,7 @@ public final class ResearchCategory implements IRecipeCategory<ResearchPage> {
     private final IDrawable unknownIcon;
 
     public ResearchCategory(IGuiHelper guiHelper) {
-        this.icon = guiHelper.createBlankDrawable(16, 16);
+        this.icon = guiHelper.createDrawableItemLike(TTItems.THAUMONOMICON_CHEAT.get());
         this.slotBackground = guiHelper.getSlotDrawable();
         this.unknownIcon = guiHelper.drawableBuilder(UNKNOWN_ICON_TEXTURE, 0, 0, 16, 16)
                 .setTextureSize(16, 16)
@@ -143,7 +144,7 @@ public final class ResearchCategory implements IRecipeCategory<ResearchPage> {
                     .setTooltip(DisclosureGate.unknownItemTooltip());
         }
 
-        // 左侧固定第三行：魔导手册跳转槽（持有且已解锁时点亮可点击，未持有盖灰度层，未解锁叠问号层）。
+        // 左侧固定第三行：魔导手册跳转槽（可读时点亮可点击，无需携带手册；未解锁叠问号层）。
         extras.addDrawableWidget(slotBackground).setPosition(SLOT_X - 1, BOOK_SLOT_Y - 1);
         ResearchAccess.addBookWidget(extras, SLOT_X, BOOK_SLOT_Y, page.entryId(), stageIndex);
 

@@ -27,7 +27,6 @@
   "jei.thaumaturge_jei.slot.after": "研究后解锁物品",
   "jei.thaumaturge_jei.status.prerequisites_met": "前置研究已满足，请在魔导手册中完成该研究。",
   "jei.thaumaturge_jei.book.open_hint": "点击跳转到魔导手册对应书页",
-  "jei.thaumaturge_jei.book.missing_hint": "携带魔导手册后可点击跳转",
   "jei.thaumaturge_jei.compat.jump_research": "按 [%s] 跳转到对应研究页",
   "jei.thaumaturge_jei.prereq.label": "前置研究",
   "jei.thaumaturge_jei.prereq.prev_stage": "上一研究阶段",
