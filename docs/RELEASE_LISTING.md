@@ -72,8 +72,8 @@ AGPL-3.0-only. The full license text is in the repository root.
 
 ### CurseForge
 
-- `jei`：Required，relations 里用 slug，逗号后不加空格。
-- `thaumaturge`：Required，relations 用 slug；项目数字 ID 为 `1628024`，用于上传接口，不用于 relations。
+- `jei`：Required，relations 写 `jei:requiredDependency`，逗号后不加空格。
+- `thaumaturge`：Required，relations 写 `thaumaturge:requiredDependency`；项目数字 ID 为 `1628024`，用于上传接口，不用于 relations。
 - 上传后回读 `gameVersions`，确认名称为 `Client / 1.21.1 / NeoForge / Server`。
 
 ## 四、首个版本上传参数

@@ -50,7 +50,7 @@ Modrinth 新项目在草稿态下没有版本时不会进入审核。用 `.githu
 | `MODRINTH_PROJECT_ID` | Variable | Modrinth 项目 id 或 slug；发布前由 workflow 经 API 解析成 id |
 | `CURSEFORGE_PROJECT_ID` | Variable | CurseForge **数字**项目 id，不能用 slug |
 | `MODRINTH_DEPENDENCIES` | Variable | mc-publish 依赖串；当前 `jei@19.70.0.469(required)`，Thaumaturge 上 Modrinth 后补 |
-| `CURSEFORGE_RELATIONS` | Variable | relations slug 串，逗号后不加空格；当前 `jei,thaumaturge` |
+| `CURSEFORGE_RELATIONS` | Variable | relations 串，格式 `slug:relationType`，逗号后不加空格；当前 `jei:requiredDependency,thaumaturge:requiredDependency` |
 | `GITHUB_TOKEN` | 内建 | `permissions: contents: write`，创建 Release 与附件 |
 
 规约：CI 启动时逐个检查变量非空，缺失即 `exit 1` 并给出可操作提示，不带空值继续。凭据不写进 workflow 文件、不进日志。
