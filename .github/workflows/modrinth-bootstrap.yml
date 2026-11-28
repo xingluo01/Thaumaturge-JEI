@@ -140,6 +140,26 @@ jobs:
           java: '21'
           fail-mode: fail
 
+      - name: Refresh project metadata before review
+        if: ${{ env.SUBMIT == 'true' }}
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          MODRINTH_PROJECT: ${{ steps.project.outputs.id }}
+        run: |
+          set -euo pipefail
+          code=$(curl -sS -o /tmp/modrinth-metadata.json -w '%{http_code}' \
+            -X PATCH \
+            -H "Authorization: $MODRINTH_TOKEN" \
+            -H 'Content-Type: application/json' \
+            -d '{"categories":["utility","magic"],"source_url":"https://github.com/xingluo01/Thaumaturge-JEI","issues_url":"https://github.com/xingluo01/Thaumaturge-JEI/issues"}' \
+            "https://api.modrinth.com/v2/project/${MODRINTH_PROJECT}")
+          if [ "$code" != "204" ]; then
+            echo "::error::Failed to refresh project metadata (HTTP $code)"
+            cat /tmp/modrinth-metadata.json
+            exit 1
+          fi
+          echo "Refreshed Modrinth project metadata before review"
+
       - name: Submit draft project for review
         if: ${{ env.SUBMIT == 'true' }}
         env:
@@ -151,7 +171,7 @@ jobs:
             -X PATCH \
             -H "Authorization: $MODRINTH_TOKEN" \
             -H 'Content-Type: application/json' \
-            -d '{"categories":["utility","magic"],"requested_status":"approved"}' \
+            -d '{"requested_status":"approved"}' \
             "https://api.modrinth.com/v2/project/${MODRINTH_PROJECT}")
           if [ "$code" != "204" ]; then
             echo "::error::Failed to submit project for review (HTTP $code)"
