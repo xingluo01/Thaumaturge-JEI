@@ -26,6 +26,9 @@ libs/compat/
 .qoder/
 .vscode/
 
+# Local memory library: stays on this machine, never committed or pushed
+memory/
+
 # Machine-specific notes and coordinates; see docs/DEV_ENV.local.example.md
 docs/local/
 MOD-DESCRIPTION*.md

@@ -22,7 +22,7 @@
 | `docs/CI_RELEASE.md` | 改 `.github/workflows/` 或配置发布凭据前 |
 | `docs/TODO.md` | 查未完成事项；只放未完成项 |
 | `CHANGELOG_UNRELEASED.md` | 待发改动写这里，发版时整段并入 `CHANGELOG.md` |
-| `memory/README.md` | 查公共记忆层索引与长期约定 |
+| `memory/README.md` | 查本地记忆库索引与长期约定（不入库） |
 
 ## 硬约定
 

@@ -42,9 +42,9 @@ Windows 下可直接双击 `run_client.bat` 启动 dev 客户端（失败时保�
 | `docs/MEMORY_CONVENTIONS.md` | `memory/` 编写规范（权威） |
 | `docs/TODO.md` | 仅未完成事项 |
 
-## 公共记忆层
+## 本地记忆库
 
-`memory/` 是人工维护的迭代与踩坑记录，与工具采样目录无关。写入前读 `docs/MEMORY_CONVENTIONS.md`。
+`memory/` 是人工维护的迭代与踩坑记录，只留本机，不入库、不推送 GitHub。写入前读 `docs/MEMORY_CONVENTIONS.md`。
 
 ## 许可证
 
