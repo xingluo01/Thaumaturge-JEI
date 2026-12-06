@@ -2,22 +2,22 @@
 
 待发改动累计在这里。发版时整段并入 `CHANGELOG.md`，并把本文件清空回下面的骨架。格式见 `docs/CHANGELOG_STYLE.md`。
 
-## Unreleased
+## 未发布
 
-### Added
+### 新增
 - （无）
 
-### Changed
+### 变更
 - （无）
 
-### Fixed
+### 修复
 - （无）
 
-### Removed
+### 移除
 - （无）
 
-### Deprecated
+### 弃用
 - （无）
 
-### Security
+### 安全
 - （无）
