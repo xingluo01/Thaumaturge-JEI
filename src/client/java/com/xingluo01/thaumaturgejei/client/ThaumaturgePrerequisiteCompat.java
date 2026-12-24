@@ -1,8 +1,5 @@
 package com.xingluo01.thaumaturgejei.client;
 
-import com.leclowndu93150.thaumaturge.api.capability.PlayerResearch;
-import com.leclowndu93150.thaumaturge.api.capability.PlayerResearchAccess;
-import com.leclowndu93150.thaumaturge.api.recipe.DustTrigger;
 import com.leclowndu93150.thaumaturge.api.recipe.IInfusionRecipe;
 import com.leclowndu93150.thaumaturge.api.recipe.ResearchGate;
 import com.leclowndu93150.thaumaturge.api.recipe.ResearchGated;
@@ -11,8 +8,6 @@ import com.leclowndu93150.thaumaturge.compat.jei.category.CrucibleCategory;
 import com.leclowndu93150.thaumaturge.compat.jei.category.DustTriggerCategory;
 import com.leclowndu93150.thaumaturge.compat.jei.category.InfusionCategory;
 import com.leclowndu93150.thaumaturge.compat.jei.category.MultiblockCategory;
-import com.leclowndu93150.thaumaturge.compat.jei.category.ResearchConstructCategory;
-import com.leclowndu93150.thaumaturge.compat.jei.category.ResearchConstructRecipe;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.xingluo01.thaumaturgejei.ThaumaturgeJei;
 import com.xingluo01.thaumaturgejei.jei.ResearchAccess;
@@ -21,19 +16,20 @@ import java.util.Optional;
 import java.util.function.Function;
 import mezz.jei.api.gui.builder.ITooltipBuilder;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
-import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import mezz.jei.api.recipe.category.extensions.IRecipeCategoryDecorator;
+import mezz.jei.api.recipe.types.IRecipeHolderType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.registration.IAdvancedRegistration;
 import mezz.jei.api.runtime.IJeiKeyMapping;
 import mezz.jei.api.runtime.IJeiKeyMappings;
 import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -46,7 +42,7 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
 /**
  * 神秘使原版 JEI 配方页「未达成前置」快捷键跳转兼容层。
  *
- * <p>通过 JEI 官方 {@link IRecipeCategoryDecorator} 挂接到神秘使 8 个带研究前置门控的配方类别上，
+ * <p>通过 JEI 官方 {@link IRecipeCategoryDecorator} 挂接到神秘使 7 个带研究前置门控的配方类别上，
  * 在不修改、不反射上游实现的前提下：
  * <ol>
  *   <li>当鼠标悬停在未达成前置的屏障（BARRIER）区域时，记录当前帧的未达成 {@link ResearchGate}
@@ -66,28 +62,21 @@ final class ThaumaturgePrerequisiteCompat {
 
     /** 向 JEI 注册所有神秘使原版带未达成前置标识的配方类别装饰器。 */
     static void registerDecorators(IAdvancedRegistration registration) {
-        // 坐标范围与 Thaumaturge 1.1.0 各 Category.getTooltip() 内的未达成前置屏障判定区一一对应。
+        // 坐标范围与 Thaumaturge 26.1.2 各 Category.getTooltip() 内的未达成前置屏障判定区一一对应：
+        // ArcaneWorkbench 取 TOP_ZONE_MIN_Y..MAX_Y；DustTrigger 取目标槽与产出槽中点 ±8/+10。
         registerGatedHolder(registration, ArcaneWorkbenchCategory.RECIPE_TYPE, 10.0, 34.0, 4.0, 28.0);
         registerGatedHolder(registration, CrucibleCategory.RECIPE_TYPE, 22.0, 40.0, 14.0, 30.0);
         registerGatedHolder(registration, DustTriggerCategory.RECIPE_TYPE, 87.0, 105.0, 20.0, 36.0);
         registerInfusionHolder(registration, InfusionCategory.RECIPE_TYPE);
         registerInfusionHolder(registration, InfusionCategory.ENCHANTMENT_RECIPE_TYPE);
         registerInfusionHolder(registration, InfusionCategory.RUNIC_RECIPE_TYPE);
-        // MultiblockCategory: x in (72 - arrowWidth/2 - 14, 72 - arrowWidth/2 + 4), arrowWidth=26 -> (45, 63)
+        // MultiblockCategory: x in (PANEL_WIDTH/2 - arrowWidth/2 - 14, PANEL_WIDTH/2 - arrowWidth/2 + 4)，144/26 -> (45, 63)
         registerGatedHolder(registration, MultiblockCategory.RECIPE_TYPE, 45.0, 63.0, 4.0, 20.0);
-        registerDecorator(
-                registration,
-                ResearchConstructCategory.RECIPE_TYPE,
-                122.0,
-                142.0,
-                36.0,
-                56.0,
-                ThaumaturgePrerequisiteCompat::missingGateForConstruct);
     }
 
     private static <R extends Recipe<?> & ResearchGated> void registerGatedHolder(
             IAdvancedRegistration registration,
-            RecipeType<RecipeHolder<R>> recipeType,
+            IRecipeHolderType<R> recipeType,
             double minX,
             double maxX,
             double minY,
@@ -103,7 +92,7 @@ final class ThaumaturgePrerequisiteCompat {
     }
 
     private static <R extends Recipe<?> & IInfusionRecipe> void registerInfusionHolder(
-            IAdvancedRegistration registration, RecipeType<RecipeHolder<R>> recipeType) {
+            IAdvancedRegistration registration, IRecipeHolderType<R> recipeType) {
         registerDecorator(
                 registration,
                 recipeType,
@@ -121,7 +110,7 @@ final class ThaumaturgePrerequisiteCompat {
 
     private static <T> void registerDecorator(
             IAdvancedRegistration registration,
-            RecipeType<T> recipeType,
+            IRecipeType<T> recipeType,
             double minX,
             double maxX,
             double minY,
@@ -133,7 +122,7 @@ final class ThaumaturgePrerequisiteCompat {
                     T recipe,
                     IRecipeCategory<T> recipeCategory,
                     IRecipeSlotsView recipeSlotsView,
-                    GuiGraphics guiGraphics,
+                    GuiGraphicsExtractor guiGraphics,
                     double mouseX,
                     double mouseY) {
                 if (!isInside(mouseX, mouseY, minX, maxX, minY, maxY)) {
@@ -191,7 +180,7 @@ final class ThaumaturgePrerequisiteCompat {
             return;
         }
         IJeiKeyMappings keys = runtime.getKeyMappings();
-        InputConstants.Key pressed = InputConstants.getKey(event.getKeyCode(), event.getScanCode());
+        InputConstants.Key pressed = InputConstants.getKey(event.getKeyEvent());
         if (!matchesJumpKey(keys, pressed)) {
             return;
         }
@@ -218,25 +207,6 @@ final class ThaumaturgePrerequisiteCompat {
             return Optional.empty();
         }
         return gateOpt;
-    }
-
-    private static Optional<ResearchGate> missingGateForConstruct(ResearchConstructRecipe recipe) {
-        if (recipe == null || recipe.entryId() == null) {
-            return Optional.empty();
-        }
-        Player player = currentPlayer();
-        if (player == null) {
-            return Optional.empty();
-        }
-        ResourceLocation entryId = recipe.entryId();
-        int stageIndex = recipe.stageIndex();
-        PlayerResearch research = PlayerResearchAccess.of(player);
-        boolean passed = research != null
-                && (research.hasCompleted(entryId) || research.hasReachedStage(entryId, stageIndex));
-        if (passed) {
-            return Optional.empty();
-        }
-        return Optional.of(new ResearchGate(entryId, Optional.of(stageIndex), false));
     }
 
     private static boolean matchesJumpKey(IJeiKeyMappings keys, InputConstants.Key pressed) {

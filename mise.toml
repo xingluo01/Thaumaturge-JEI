@@ -2,4 +2,4 @@
 # 首次使用：mise install；构建：mise exec -- ./gradlew <task>。
 # GRADLE_USER_HOME 是机器级路径，写在全局 mise 配置的 [env]，不进仓库。
 [tools]
-java = "21"
+java = "25"

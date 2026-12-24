@@ -26,15 +26,21 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.context.ContextMap;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
-import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.item.crafting.RecipeMap;
+import net.minecraft.world.item.crafting.display.RecipeDisplay;
+import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 
 /**
- * 研究条目的只读索引。运行期从客户端注册表与配方管理器构建，不复制研究表、不反射上游内部实现。
+ * 研究条目的只读索引。运行期从客户端注册表与同步到客户端的配方集构建，不复制研究表、不反射上游内部实现。
  *
  * <p>每个研究页的关联物品严格拆分为两类：
  * <ul>
@@ -49,15 +55,15 @@ import net.minecraft.world.item.crafting.RecipeManager;
  */
 public final class ResearchLookup {
     /** 一条研究页的引用。 */
-    public record Reference(ResourceLocation entryId, int stageIndex) {}
+    public record Reference(Identifier entryId, int stageIndex) {}
 
     /** 索引不可变快照，rebuild 构建完成后一次性替换，避免重建期间出现读写空窗。 */
     private record Snapshot(
-            Map<ResourceLocation, IResearchEntry> entries,
-            Map<ResourceLocation, Set<Reference>> byItem,
-            Map<ResourceLocation, Reference> byRecipe,
+            Map<Identifier, IResearchEntry> entries,
+            Map<Identifier, Set<Reference>> byItem,
+            Map<Identifier, Reference> byRecipe,
             Map<Reference, ResearchPage> byRef,
-            Map<ResourceLocation, List<Reference>> nearestParents,
+            Map<Identifier, List<Reference>> nearestParents,
             Set<String> namespaces,
             List<ResearchPage> pages,
             ItemStack sample) {
@@ -67,16 +73,16 @@ public final class ResearchLookup {
 
     private volatile Snapshot snapshot = Snapshot.EMPTY;
 
-    /** 用客户端注册表与配方管理器重建索引；每次 JEI reload 或世界切换都会调用。 */
-    public void rebuild(RegistryAccess access, RecipeManager recipeManager) {
-        Map<ResourceLocation, IResearchEntry> newEntries = new HashMap<>();
-        Map<ResourceLocation, Set<Reference>> newByItem = new HashMap<>();
-        Map<ResourceLocation, Reference> newByRecipe = new HashMap<>();
+    /** 用客户端注册表与同步到的配方集重建索引；每次 JEI reload 或世界切换都会调用。 */
+    public void rebuild(RegistryAccess access, RecipeMap recipes) {
+        Map<Identifier, IResearchEntry> newEntries = new HashMap<>();
+        Map<Identifier, Set<Reference>> newByItem = new HashMap<>();
+        Map<Identifier, Reference> newByRecipe = new HashMap<>();
         Set<String> newNamespaces = new HashSet<>();
 
-        Registry<IResearchEntry> registry = access.registryOrThrow(IResearchEntry.REGISTRY_KEY);
+        Registry<IResearchEntry> registry = access.lookupOrThrow(IResearchEntry.REGISTRY_KEY);
         for (IResearchEntry entry : registry) {
-            ResourceLocation entryId = registry.getKey(entry);
+            Identifier entryId = registry.getKey(entry);
             if (entryId != null) {
                 newEntries.put(entryId, entry);
                 newNamespaces.add(entryId.getNamespace());
@@ -85,14 +91,14 @@ public final class ResearchLookup {
 
         // 先扫描所有带 ResearchGate 的配方，把配方级封锁产出挂到目标 (条目, 阶段)。
         Map<Reference, Set<Item>> gatedOutputsByStage =
-                collectGatedRecipes(access, recipeManager, newEntries, newByRecipe);
+                collectGatedRecipes(access, recipes, newEntries, newByRecipe);
 
         List<ResearchPage> built = new ArrayList<>();
         Set<Item> allBeforeItems = new LinkedHashSet<>();
         Set<Item> allAfterItems = new LinkedHashSet<>();
 
-        for (Map.Entry<ResourceLocation, IResearchEntry> mapEntry : newEntries.entrySet()) {
-            ResourceLocation entryId = mapEntry.getKey();
+        for (Map.Entry<Identifier, IResearchEntry> mapEntry : newEntries.entrySet()) {
+            Identifier entryId = mapEntry.getKey();
             IResearchEntry entry = mapEntry.getValue();
             List<IResearchStage> stages = entry.stages();
             if (stages.isEmpty()) {
@@ -107,14 +113,14 @@ public final class ResearchLookup {
                 Reference ref = new Reference(entryId, stageIndex);
                 Set<Item> outputs = new LinkedHashSet<>();
                 addRecipeOutputs(
-                        outputs, stages.get(stageIndex).recipes(), ref, access, recipeManager, newByRecipe);
+                        outputs, stages.get(stageIndex).recipes(), ref, access, recipes, newByRecipe);
                 Set<Item> gated = gatedOutputsByStage.get(ref);
                 if (gated != null) {
                     outputs.addAll(gated);
                 }
                 if (stageIndex == lastStage) {
                     for (ResearchAddendum addendum : entry.addenda()) {
-                        addRecipeOutputs(outputs, addendum.recipes(), ref, access, recipeManager, newByRecipe);
+                        addRecipeOutputs(outputs, addendum.recipes(), ref, access, recipes, newByRecipe);
                     }
                 }
                 stageOutputs.add(outputs);
@@ -127,8 +133,8 @@ public final class ResearchLookup {
                 if (icon.kind() != ResearchIcon.Kind.ITEM) {
                     continue;
                 }
-                Item item = BuiltInRegistries.ITEM.get(icon.id());
-                if (item == Items.AIR) {
+                Item item = BuiltInRegistries.ITEM.getValue(icon.id());
+                if (item == null || item == Items.AIR) {
                     continue;
                 }
                 if (entryOutcomes.contains(item)) {
@@ -163,9 +169,10 @@ public final class ResearchLookup {
                 built.add(new ResearchPage(entryId, stageIndex, beforeStacks, afterStacks));
             }
         }
+        sortPages(built, newEntries);
 
-        Map<ResourceLocation, Set<Reference>> immutableByItem = new HashMap<>(newByItem.size());
-        for (Map.Entry<ResourceLocation, Set<Reference>> itemEntry : newByItem.entrySet()) {
+        Map<Identifier, Set<Reference>> immutableByItem = new HashMap<>(newByItem.size());
+        for (Map.Entry<Identifier, Set<Reference>> itemEntry : newByItem.entrySet()) {
             immutableByItem.put(itemEntry.getKey(), Set.copyOf(itemEntry.getValue()));
         }
 
@@ -173,7 +180,7 @@ public final class ResearchLookup {
         for (ResearchPage page : built) {
             newByRef.put(new Reference(page.entryId(), page.stageIndex()), page);
         }
-        Map<ResourceLocation, List<Reference>> newNearestParents = buildNearestParents(newEntries);
+        Map<Identifier, List<Reference>> newNearestParents = buildNearestParents(newEntries);
 
         snapshot = new Snapshot(
                 Map.copyOf(newEntries),
@@ -184,6 +191,30 @@ public final class ResearchLookup {
                 Set.copyOf(newNamespaces),
                 List.copyOf(built),
                 pickSampleItem(allBeforeItems, allAfterItems));
+    }
+
+    /**
+     * 给 JEI 展示页一个稳定顺序：先按 Thaumonomicon 分类的 {@code index()}，再按条目在手册网格中的
+     * {@code row()} / {@code column()}，最后按条目 id 与阶段序号兜底。JEI 按注册顺序展示同一类别下的配方。
+     */
+    private static void sortPages(List<ResearchPage> pages, Map<Identifier, IResearchEntry> entries) {
+        pages.sort(Comparator
+                .comparingInt((ResearchPage page) -> categoryIndex(entries.get(page.entryId())))
+                .thenComparingInt(page -> entries.get(page.entryId()).row())
+                .thenComparingInt(page -> entries.get(page.entryId()).column())
+                .thenComparing(page -> page.entryId().toString())
+                .thenComparingInt(ResearchPage::stageIndex));
+    }
+
+    private static int categoryIndex(IResearchEntry entry) {
+        if (entry == null) {
+            return Integer.MAX_VALUE;
+        }
+        Holder<IResearchCategory> category = entry.category();
+        if (category == null || !category.isBound()) {
+            return Integer.MAX_VALUE;
+        }
+        return category.value().index();
     }
 
     /** 全部研究页，供 JEI 注册为 recipe。 */
@@ -197,7 +228,7 @@ public final class ResearchLookup {
      * <p>若传入具体阶段优先返回该阶段页；若该条目无任何带物品索引页（纯文本研究），
      * 只要条目存在于注册表内仍会即时构造对应阶段页，避免跳转时无页可开。
      */
-    public List<ResearchPage> pagesFor(ResourceLocation entryId, Optional<Integer> targetStage) {
+    public List<ResearchPage> pagesFor(Identifier entryId, Optional<Integer> targetStage) {
         if (entryId == null) {
             return List.of();
         }
@@ -238,7 +269,7 @@ public final class ResearchLookup {
      *       阶段/大章中的真实研究条目），并对父节点执行传递规约，仅保留血缘最近的直接前置。</li>
      * </ul>
      */
-    public List<Reference> nearestPrerequisites(ResourceLocation entryId, int stageIndex) {
+    public List<Reference> nearestPrerequisites(Identifier entryId, int stageIndex) {
         if (entryId == null || stageIndex < 0) {
             return List.of();
         }
@@ -281,14 +312,14 @@ public final class ResearchLookup {
     }
 
     /** 配方 id 对应的研究页引用；无关联时返回空。 */
-    public Optional<Reference> referenceForRecipe(ResourceLocation recipeId) {
+    public Optional<Reference> referenceForRecipe(Identifier recipeId) {
         if (recipeId == null) {
             return Optional.empty();
         }
         return Optional.ofNullable(snapshot.byRecipe().get(recipeId));
     }
 
-    public IResearchEntry entry(ResourceLocation entryId) {
+    public IResearchEntry entry(Identifier entryId) {
         if (entryId == null) {
             return null;
         }
@@ -317,14 +348,14 @@ public final class ResearchLookup {
 
     private static Map<Reference, Set<Item>> collectGatedRecipes(
             RegistryAccess access,
-            RecipeManager recipeManager,
-            Map<ResourceLocation, IResearchEntry> entryMap,
-            Map<ResourceLocation, Reference> recipeIndex) {
+            RecipeMap recipes,
+            Map<Identifier, IResearchEntry> entryMap,
+            Map<Identifier, Reference> recipeIndex) {
         Map<Reference, Set<Item>> gatedOutputs = new HashMap<>();
-        if (recipeManager == null) {
+        if (recipes == null) {
             return gatedOutputs;
         }
-        for (RecipeHolder<?> holder : recipeManager.getRecipes()) {
+        for (RecipeHolder<?> holder : recipes.values()) {
             if (!(holder.value() instanceof ResearchGated gated)) {
                 continue;
             }
@@ -348,9 +379,9 @@ public final class ResearchLookup {
                 targetStage = lastStage;
             }
             Reference ref = new Reference(gate.entry(), targetStage);
-            recipeIndex.put(holder.id(), ref);
+            recipeIndex.put(holder.id().identifier(), ref);
 
-            ItemStack result = holder.value().getResultItem(access);
+            ItemStack result = resultItem(holder.value(), access);
             if (result != null && !result.isEmpty() && result.getItem() != Items.AIR) {
                 gatedOutputs.computeIfAbsent(ref, key -> new LinkedHashSet<>()).add(result.getItem());
             }
@@ -360,30 +391,51 @@ public final class ResearchLookup {
 
     private static void addRecipeOutputs(
             Collection<Item> out,
-            List<ResourceLocation> recipeIds,
+            List<Identifier> recipeIds,
             Reference ref,
             RegistryAccess access,
-            RecipeManager recipeManager,
-            Map<ResourceLocation, Reference> recipeIndex) {
+            RecipeMap recipes,
+            Map<Identifier, Reference> recipeIndex) {
         if (recipeIds.isEmpty()) {
             return;
         }
-        for (ResourceLocation recipeId : recipeIds) {
+        for (Identifier recipeId : recipeIds) {
             recipeIndex.putIfAbsent(recipeId, ref);
-            if (recipeManager == null) {
+            if (recipes == null) {
                 continue;
             }
-            recipeManager.byKey(recipeId).ifPresent(holder -> {
-                ItemStack result = holder.value().getResultItem(access);
-                if (result != null && !result.isEmpty() && result.getItem() != Items.AIR) {
-                    out.add(result.getItem());
-                }
-            });
+            RecipeHolder<?> holder = recipes.byKey(ResourceKey.create(Registries.RECIPE, recipeId));
+            if (holder == null) {
+                continue;
+            }
+            ItemStack result = resultItem(holder.value(), access);
+            if (result != null && !result.isEmpty() && result.getItem() != Items.AIR) {
+                out.add(result.getItem());
+            }
         }
     }
 
+    /**
+     * 读取 26.1.2 配方展示（{@link Recipe#display()}）里的首个产出物品。
+     *
+     * <p>26.1.2 移除了 {@code Recipe#getResultItem}，产出改由 {@link RecipeDisplay#result()} 的
+     * {@code SlotDisplay} 经注册表上下文解析；无展示或解析为空时返回 {@link ItemStack#EMPTY}。
+     */
+    private static ItemStack resultItem(Recipe<?> recipe, RegistryAccess access) {
+        ContextMap context = new ContextMap.Builder()
+                .withParameter(SlotDisplayContext.REGISTRIES, access)
+                .create(SlotDisplayContext.CONTEXT);
+        for (RecipeDisplay display : recipe.display()) {
+            ItemStack stack = display.result().resolveForFirstStack(context);
+            if (!stack.isEmpty()) {
+                return stack;
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
     private static void indexItems(
-            Map<ResourceLocation, Set<Reference>> itemIndex, Collection<Item> items, Reference ref) {
+            Map<Identifier, Set<Reference>> itemIndex, Collection<Item> items, Reference ref) {
         for (Item item : items) {
             itemIndex.computeIfAbsent(BuiltInRegistries.ITEM.getKey(item), key -> new LinkedHashSet<>())
                     .add(ref);
@@ -401,15 +453,15 @@ public final class ResearchLookup {
         return List.copyOf(stacks);
     }
 
-    private static Map<ResourceLocation, List<Reference>> buildNearestParents(
-            Map<ResourceLocation, IResearchEntry> entryMap) {
-        Map<ResourceLocation, Set<ResourceLocation>> parentGraph = new HashMap<>(entryMap.size());
-        for (Map.Entry<ResourceLocation, IResearchEntry> mapEntry : entryMap.entrySet()) {
-            ResourceLocation entryId = mapEntry.getKey();
+    private static Map<Identifier, List<Reference>> buildNearestParents(
+            Map<Identifier, IResearchEntry> entryMap) {
+        Map<Identifier, Set<Identifier>> parentGraph = new HashMap<>(entryMap.size());
+        for (Map.Entry<Identifier, IResearchEntry> mapEntry : entryMap.entrySet()) {
+            Identifier entryId = mapEntry.getKey();
             IResearchEntry entry = mapEntry.getValue();
-            Set<ResourceLocation> direct = new LinkedHashSet<>();
+            Set<Identifier> direct = new LinkedHashSet<>();
             for (ResearchParent parent : entry.parents()) {
-                ResourceLocation pid = parent.id();
+                Identifier pid = parent.id();
                 if (pid != null && !pid.equals(entryId) && hasStages(entryMap.get(pid))) {
                     direct.add(pid);
                 }
@@ -417,11 +469,11 @@ public final class ResearchLookup {
             parentGraph.put(entryId, direct);
         }
 
-        Map<ResourceLocation, Set<ResourceLocation>> ancestorCache = new HashMap<>(entryMap.size());
-        Map<ResourceLocation, List<Reference>> result = new HashMap<>(entryMap.size());
+        Map<Identifier, Set<Identifier>> ancestorCache = new HashMap<>(entryMap.size());
+        Map<Identifier, List<Reference>> result = new HashMap<>(entryMap.size());
 
-        for (Map.Entry<ResourceLocation, IResearchEntry> mapEntry : entryMap.entrySet()) {
-            ResourceLocation entryId = mapEntry.getKey();
+        for (Map.Entry<Identifier, IResearchEntry> mapEntry : entryMap.entrySet()) {
+            Identifier entryId = mapEntry.getKey();
             IResearchEntry entry = mapEntry.getValue();
             if (!hasStages(entry)) {
                 continue;
@@ -439,11 +491,11 @@ public final class ResearchLookup {
     }
 
     private static List<Reference> collectRawEntryParents(
-            ResourceLocation entryId, IResearchEntry entry, Map<ResourceLocation, IResearchEntry> entryMap) {
-        Map<ResourceLocation, Reference> explicit = new LinkedHashMap<>();
-        Map<ResourceLocation, Reference> all = new LinkedHashMap<>();
+            Identifier entryId, IResearchEntry entry, Map<Identifier, IResearchEntry> entryMap) {
+        Map<Identifier, Reference> explicit = new LinkedHashMap<>();
+        Map<Identifier, Reference> all = new LinkedHashMap<>();
         for (ResearchParent parent : entry.parents()) {
-            ResourceLocation pid = parent.id();
+            Identifier pid = parent.id();
             if (pid == null || pid.equals(entryId)) {
                 continue;
             }
@@ -470,7 +522,7 @@ public final class ResearchLookup {
         }
 
         // 无条目 parents 时依次回退至第 0 阶段与所属大章中的真实研究条目（自动过滤 scanned/... 触发 key）。
-        Map<ResourceLocation, Reference> fallback = new LinkedHashMap<>();
+        Map<Identifier, Reference> fallback = new LinkedHashMap<>();
         IResearchStage firstStage = entry.stages().get(0);
         collectRealResearchIds(fallback, firstStage.requiredResearch(), entryId, entryMap);
         if (fallback.isEmpty()) {
@@ -491,14 +543,14 @@ public final class ResearchLookup {
     }
 
     private static void collectRealResearchIds(
-            Map<ResourceLocation, Reference> out,
-            Collection<ResourceLocation> ids,
-            ResourceLocation selfId,
-            Map<ResourceLocation, IResearchEntry> entryMap) {
+            Map<Identifier, Reference> out,
+            Collection<Identifier> ids,
+            Identifier selfId,
+            Map<Identifier, IResearchEntry> entryMap) {
         if (ids == null || ids.isEmpty()) {
             return;
         }
-        for (ResourceLocation reqId : ids) {
+        for (Identifier reqId : ids) {
             if (reqId == null || reqId.equals(selfId)) {
                 continue;
             }
@@ -513,17 +565,17 @@ public final class ResearchLookup {
     /** 传递规约：若候选 p 已是另一候选 q 的祖先，则 p 非血缘最近前置，予以剔除。 */
     private static List<Reference> reduceToNearest(
             List<Reference> candidates,
-            Map<ResourceLocation, Set<ResourceLocation>> parentGraph,
-            Map<ResourceLocation, Set<ResourceLocation>> ancestorCache) {
+            Map<Identifier, Set<Identifier>> parentGraph,
+            Map<Identifier, Set<Identifier>> ancestorCache) {
         if (candidates.size() <= 1) {
             return candidates;
         }
         List<Reference> reduced = new ArrayList<>(candidates.size());
         for (Reference candidate : candidates) {
-            ResourceLocation cid = candidate.entryId();
+            Identifier cid = candidate.entryId();
             boolean isAncestorOfAnother = false;
             for (Reference other : candidates) {
-                ResourceLocation oid = other.entryId();
+                Identifier oid = other.entryId();
                 if (oid.equals(cid)) {
                     continue;
                 }
@@ -539,31 +591,31 @@ public final class ResearchLookup {
         return reduced.isEmpty() ? candidates : reduced;
     }
 
-    private static Set<ResourceLocation> ancestorsOf(
-            ResourceLocation node,
-            Map<ResourceLocation, Set<ResourceLocation>> parentGraph,
-            Map<ResourceLocation, Set<ResourceLocation>> cache) {
-        Set<ResourceLocation> cached = cache.get(node);
+    private static Set<Identifier> ancestorsOf(
+            Identifier node,
+            Map<Identifier, Set<Identifier>> parentGraph,
+            Map<Identifier, Set<Identifier>> cache) {
+        Set<Identifier> cached = cache.get(node);
         if (cached != null) {
             return cached;
         }
-        Set<ResourceLocation> visited = new HashSet<>();
-        Deque<ResourceLocation> queue = new ArrayDeque<>(parentGraph.getOrDefault(node, Set.of()));
+        Set<Identifier> visited = new HashSet<>();
+        Deque<Identifier> queue = new ArrayDeque<>(parentGraph.getOrDefault(node, Set.of()));
         while (!queue.isEmpty()) {
-            ResourceLocation current = queue.poll();
+            Identifier current = queue.poll();
             if (current.equals(node) || !visited.add(current)) {
                 continue;
             }
-            Set<ResourceLocation> parents = parentGraph.get(current);
+            Set<Identifier> parents = parentGraph.get(current);
             if (parents != null) {
-                for (ResourceLocation parent : parents) {
+                for (Identifier parent : parents) {
                     if (!visited.contains(parent)) {
                         queue.add(parent);
                     }
                 }
             }
         }
-        Set<ResourceLocation> immutable = Set.copyOf(visited);
+        Set<Identifier> immutable = Set.copyOf(visited);
         cache.put(node, immutable);
         return immutable;
     }

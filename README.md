@@ -1,8 +1,8 @@
 # Thaumaturge JEI Research
 
-> Minecraft 1.21.1 / NeoForge 附属模组。把 Thaumonomicon（魔导手册）的研究知识接入 JEI，按玩家的研究完成状态门控披露；另提供注魔稳定物清单与头颅类稳定物的衰减和最优放置数参考。
+> Minecraft 26.1.2 / NeoForge 附属模组。把 Thaumonomicon（魔导手册）的研究知识接入 JEI，按玩家的研究完成状态门控披露；另提供注魔稳定物清单与头颅类稳定物的衰减和最优放置数参考。
 
-基线：Minecraft `1.21.1` · NeoForge `21.1.265` · Java `21` · Thaumaturge `1.1.0` · JEI `19.70.0.469-neoforge`。事实源是 `gradle.properties` 与 `gradle/`，本文只做速览。
+基线：Minecraft `26.1.2` · NeoForge `26.1.2.122` · Java `25` · Thaumaturge `1.1.0` · JEI `29.47.0.111-neoforge`。事实源是 `gradle.properties` 与 `gradle/`，本文只做速览。
 
 ## 功能边界
 

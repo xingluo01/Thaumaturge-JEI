@@ -67,7 +67,7 @@
 | 做存储自动化兼容 | FTB Library、Architectury、Useless Mod + 万象担架 | T 源 dev 共存组；万象担架需要无用之物与 AE2 19.2+ |
 | 做自定义配置界面实测 | Mod Menu + Cloth Config | T / E：Config 按钮读同一个 `IConfigScreenFactory` 扩展点 |
 | 做星辉魔法相关兼容 | Astral Sorcery + ObserverLib，并排除 Curios 传递依赖 | T 源：ObserverLib 是硬前置，Curios 已由基线提供 |
-| 做 JDK / loader 版本线验证 | 对应的 26.1.2 SDK 或 1.20.1 参考工程 | 不混进当前 1.21.1 dev 运行期，只作源码对照 |
+| 做 JDK / loader 版本线验证 | 对应的 26.1.2 SDK 或 1.20.1 参考工程 | 不混进当前 26.1.2 dev 运行期，只作源码对照 |
 
 ## 四、三源集合对照
 

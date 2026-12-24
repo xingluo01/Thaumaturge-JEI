@@ -44,13 +44,13 @@ jobs:
           test -n "$version" && test -n "$mod_id"
           echo "version=${version}" >> "$GITHUB_OUTPUT"
           echo "mod_id=${mod_id}" >> "$GITHUB_OUTPUT"
-          echo "JAR=build/libs/${mod_id}-1.21.1-neoforge-${version}.jar" >> "$GITHUB_ENV"
+          echo "JAR=build/libs/${mod_id}-26.1.2-neoforge-${version}.jar" >> "$GITHUB_ENV"
 
-      - name: Set up JDK 21
+      - name: Set up JDK 25
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -135,9 +135,9 @@ jobs:
           version-type: release
           changelog: ${{ steps.changelog.outputs.body }}
           modrinth-dependencies: ${{ vars.MODRINTH_DEPENDENCIES }}
-          game-versions: 1.21.1
+          game-versions: 26.1.2
           loaders: neoforge
-          java: '21'
+          java: '25'
           fail-mode: fail
 
       - name: Refresh project metadata before review

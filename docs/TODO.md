@@ -10,7 +10,7 @@
 
 ## 阶段二：注魔稳定参考
 
-已落地并并入 `CHANGELOG_UNRELEASED.md`：基于 `TTBlockTags.INFUSION_STABILISERS` 与 `AltarStabiliser` 的动态稳定物目录、JEI 注魔稳定物概览类别（左侧首槽轮换同公式物品 + 右侧衰减公式/速查/镜像与归属说明 + 注魔矩阵 Catalyst + 标签重载增量刷新）。
+已落地并并入 `CHANGELOG_UNRELEASED.md`：基于 `TTBlockTags.INFUSION_STABILISERS` 与 `IInfusionStabiliser` 的动态稳定物目录、JEI 注魔稳定物概览类别（左侧首槽轮换同公式物品 + 右侧衰减公式/速查/镜像与归属说明 + 注魔矩阵 Catalyst + 标签重载增量刷新）。
 
 ## 阶段三：验证与文档
 

@@ -1,6 +1,6 @@
 package com.xingluo01.thaumaturgejei.stability;
 
-import com.leclowndu93150.thaumaturge.api.infusion.AltarStabiliser;
+import com.leclowndu93150.thaumaturge.api.infusion.IInfusionStabiliser;
 import com.leclowndu93150.thaumaturge.content.decor.BlockCandle;
 import com.leclowndu93150.thaumaturge.content.decor.BlockCandleHolder;
 import com.leclowndu93150.thaumaturge.registry.TTBlockTags;
@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -26,7 +26,7 @@ import net.minecraft.world.level.block.Block;
  *
  * <p>不在代码中硬编码任何原生物品清单：每次重建时动态扫描 {@link BuiltInRegistries#BLOCK}，
  * 汇总命中 {@link TTBlockTags#INFUSION_STABILISERS} 方块标签（支持数据包扩展）或实现
- * {@link AltarStabiliser}（含子接口 {@code IInfusionStabiliser}）的全部方块，
+ * {@link IInfusionStabiliser} 的全部方块，
  * 按基础稳定值与衰减归属规则分组，供 JEI 注魔稳定物概览类别展示。
  *
  * @see docs/INFUSION_STABILITY.md
@@ -50,7 +50,7 @@ public final class StabilityCatalog {
         for (Block block : BuiltInRegistries.BLOCK) {
             Holder<Block> holder = BuiltInRegistries.BLOCK.wrapAsHolder(block);
             boolean inTag = holder.is(TTBlockTags.INFUSION_STABILISERS);
-            boolean isStabiliser = block instanceof AltarStabiliser;
+            boolean isStabiliser = block instanceof IInfusionStabiliser;
             if (!inTag && !isStabiliser) {
                 continue;
             }
@@ -60,8 +60,8 @@ public final class StabilityCatalog {
             }
 
             float baseAmount = isStabiliser
-                    ? readBaseAmount((AltarStabiliser) block)
-                    : AltarStabiliser.STANDARD_PAIR_VALUE;
+                    ? readBaseAmount((IInfusionStabiliser) block)
+                    : IInfusionStabiliser.DEFAULT_STABILIZATION;
             if (!Float.isFinite(baseAmount) || baseAmount <= 0.0f) {
                 continue;
             }
@@ -113,17 +113,17 @@ public final class StabilityCatalog {
         return snapshot.itemCount();
     }
 
-    private static float readBaseAmount(AltarStabiliser stabiliser) {
+    private static float readBaseAmount(IInfusionStabiliser stabiliser) {
         try {
-            return stabiliser.pairValue(null, null);
+            return stabiliser.getStabilizationAmount(null, null);
         } catch (RuntimeException exception) {
-            // 第三方实现若在 pairValue 中解引用 Level/BlockPos，则在无世界上下文时安全回退标准值 0.1。
+            // 第三方实现若在 getStabilizationAmount 中解引用 Level/BlockPos，则在无世界上下文时安全回退标准值 0.1。
             ThaumaturgeJei.LOGGER.debug(
-                    "稳定物 {} 读取无上下文 pairValue 失败，回退默认值 {}",
+                    "稳定物 {} 读取无上下文 getStabilizationAmount 失败，回退默认值 {}",
                     stabiliser.getClass().getName(),
-                    AltarStabiliser.STANDARD_PAIR_VALUE,
+                    IInfusionStabiliser.DEFAULT_STABILIZATION,
                     exception);
-            return AltarStabiliser.STANDARD_PAIR_VALUE;
+            return IInfusionStabiliser.DEFAULT_STABILIZATION;
         }
     }
 
@@ -154,7 +154,7 @@ public final class StabilityCatalog {
     }
 
     private static String itemIdString(Item item) {
-        ResourceLocation key = BuiltInRegistries.ITEM.getKey(item);
+        Identifier key = BuiltInRegistries.ITEM.getKey(item);
         return key == null ? "" : key.toString();
     }
 }

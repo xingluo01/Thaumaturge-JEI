@@ -15,9 +15,9 @@ import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
-import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
-import net.minecraft.client.gui.GuiGraphics;
+import mezz.jei.api.recipe.types.IRecipeType;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -29,7 +29,7 @@ import net.minecraft.world.item.ItemStack;
  * 同一圈魔导手册书页纹样、同样半透明，只是槽位对调——物品占原来要素那一格，要素铺在原来物品那片九格里。
  * 要素图标沿用上游 {@link AspectIngredientRenderer}（魔导手册要素图标 + 数量）。
  *
- * <p>本类覆写 {@code draw}（签名含 {@link GuiGraphics}），按本模组约定放 client 源集，
+ * <p>本类覆写 {@code draw}（签名含 {@link GuiGraphicsExtractor}），按本模组约定放 client 源集，
  * 由 main 侧 JEI 插件经 {@code ResearchAccess} 桥接创建，main 不引用客户端类型。
  */
 public final class AspectFromItemCategory implements IRecipeCategory<AspectFromItemRecipe> {
@@ -53,7 +53,7 @@ public final class AspectFromItemCategory implements IRecipeCategory<AspectFromI
     }
 
     @Override
-    public RecipeType<AspectFromItemRecipe> getRecipeType() {
+    public IRecipeType<AspectFromItemRecipe> getRecipeType() {
         return ResearchJeiPlugin.ASPECT_TYPE;
     }
 
@@ -79,20 +79,24 @@ public final class AspectFromItemCategory implements IRecipeCategory<AspectFromI
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, AspectFromItemRecipe recipe, IFocusGroup focuses) {
-        builder.addInputSlot(INPUT_X, INPUT_Y).addItemStack(recipe.source());
+        builder.addInputSlot(INPUT_X, INPUT_Y).add(recipe.source());
         List<AspectInstance> aspects = recipe.aspects();
         for (int i = 0; i < aspects.size() && i < AspectFromItemCatalog.MAX_ASPECTS; i++) {
             int column = i % GRID_COLUMNS;
             int row = i / GRID_COLUMNS;
             builder.addOutputSlot(GRID_X + column * GRID_PITCH, GRID_Y + row * GRID_PITCH)
                     .setCustomRenderer(AspectIngredientType.INSTANCE, AspectIngredientRenderer.INSTANCE)
-                    .addIngredient(AspectIngredientType.INSTANCE, aspects.get(i));
+                    .add(AspectIngredientType.INSTANCE, aspects.get(i));
         }
     }
 
     @Override
     public void draw(
-            AspectFromItemRecipe recipe, IRecipeSlotsView slots, GuiGraphics graphics, double mouseX, double mouseY) {
+            AspectFromItemRecipe recipe,
+            IRecipeSlotsView slots,
+            GuiGraphicsExtractor graphics,
+            double mouseX,
+            double mouseY) {
         List<AspectInstance> aspects = recipe.aspects();
         if (aspects.isEmpty()) {
             return;

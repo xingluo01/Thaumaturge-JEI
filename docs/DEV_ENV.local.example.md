@@ -4,8 +4,8 @@
 
 ## JDK
 
-- 编译 toolchain：Java 21，实际路径：`<LOCAL>/jdk-21`
-- Gradle 运行 JDK：`<LOCAL>/jdk-25`（如本机需要）
+- 编译 toolchain：Java 25，实际路径：`<LOCAL>/jdk-25`
+- Gradle 运行 JDK：`<LOCAL>/jdk-25`（全局 `gradle.properties` 若仍指定 jdk-21，需在同一文件改用 jdk-25）
 
 ## 兄弟仓库
 

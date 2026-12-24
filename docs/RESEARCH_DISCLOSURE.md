@@ -12,21 +12,22 @@
 |---|---|---|
 | 研究条目 | `IResearchEntry.REGISTRY_KEY` 注册表 | `nameKey()`、`stages()`、`category()`、`parents()`、`addenda()`、`icons()` |
 | 研究阶段 | `IResearchStage` | `textKey()`、`recipes()`、`requiredResearch()`、`obtain()`、`craft()` |
-| 配方封锁 | 客户端 `RecipeManager` + `ResearchGated` | `researchGate()`（指向 `(entry, stage)` 的受封锁配方产出） |
-| 玩家状态 | `PlayerResearchAccess.of(player)` → `PlayerResearch` | `knows(id)`、`hasReachedStage(id, stage)`、`hasCompleted(id)`、`stageOf(id)` |
-| 客户端注册表 | `ResearchAccess.registryAccess()` / `recipeManager()` | 把条目 id 解析成 `IResearchEntry`，解析阶段与封锁配方产出 |
+| 配方封锁 | 客户端 `RecipeMap`（经 `RecipesReceivedEvent` 缓存到 `ClientRecipeCache`）+ `ResearchGated` | `researchGate()`（指向 `(entry, stage)` 的受封锁配方产出） |
+| 玩家状态 | `KnowledgeAccess.of(player)` → `IPlayerKnowledge` | `isResearchKnown(id[, stage])`、`isResearchComplete(id)`、`researchStage(id)`、`researchList()` |
+| 客户端注册表 | `ResearchAccess.registryAccess()` / `recipeMap()` | 把条目 id 解析成 `IResearchEntry`，解析阶段与封锁配方产出 |
 
-`com.leclowndu93150.thaumaturge.api.capability.IPlayerKnowledge` / `KnowledgeAccess` 及其 `isResearchKnown(...)` 已被上游标记为待删除，不得使用；一律走 `PlayerResearch` 接口。`PlayerResearch` 是只读视图，写入口（`learn` / `setStage`）同样不在本模组使用。
+26.1.2 上游已移除 `PlayerResearchAccess` / `PlayerResearch`，研究状态改由 `com.leclowndu93150.thaumaturge.api.capability.KnowledgeAccess` / `IPlayerKnowledge` 读取。它们在本模组只当只读视图使用，写入口（`learn` / `setStage` 等）不在本模组调用。
 
-禁止用 `ResearchManager.complete/unlock/advanceStage` 读取状态（它们是写入口），禁止反射 Thaumaturge 内部实现，禁止复制研究表或要素表。客户端只信已同步到本地的 `PlayerResearch`，不做服务端 RPC 查询。
+禁止用 `ResearchManager.complete/unlock/advanceStage` 读取状态（它们是写入口），禁止反射 Thaumaturge 内部实现，禁止复制研究表或要素表。客户端只信已同步到本地的 `IPlayerKnowledge`，不做服务端 RPC 查询。
 
 ## 物品到研究的映射
 
 JEI 页面以物品为入口，建立反向索引 `item id → Set<(entryId, stageIndex)>` 与 `recipe id → (entryId, stageIndex)`，并把每页关联物品严格拆成**研究前**与**研究后**两类独立通道：
 
 - **研究前物品（`beforeItems` → 独立 INPUT 槽，U 键命中）**：阶段需求物品（`stage.obtain()` / `stage.craft()`），以及不属于本条目配方产出的条目图标（`entry.icons()` 中 `Kind.ITEM`）。
-- **研究后物品（`afterItems` → 独立 OUTPUT 槽，R 键命中）**：`stage.recipes()` 经客户端 `RecipeManager` 解析出的配方产出、末阶段附录 `entry.addenda().recipes()` 产出、所有非取反的 `ResearchGated` 配方产出（无 `stage` 时落到条目末阶段），以及末阶段兜底归入的成果型条目图标（严禁跨阶段前移或放入研究前槽，防止未完成阶段提前泄露成果）。
+- **研究后物品（`afterItems` → 独立 OUTPUT 槽，R 键命中）**：`stage.recipes()` 经客户端 `RecipeMap` 解析出的配方产出、末阶段附录 `entry.addenda().recipes()` 产出、所有非取反的 `ResearchGated` 配方产出（无 `stage` 时落到条目末阶段），以及末阶段兜底归入的成果型条目图标（严禁跨阶段前移或放入研究前槽，防止未完成阶段提前泄露成果）。
 - 索引在 JEI 启动（此时配方已同步）、配方同步事件、世界切换时重建；重建后只把尚未注册的页面增量交给 JEI，避免同一页重复出现。
+- 页面展示顺序由 `ResearchLookup` 统一排序后随 `addRecipes` 交给 JEI：先按研究分类的 `index()` 升序，再按条目在手册网格中的 `row()` / `column()` 升序，最后按条目 id 与阶段序号兜底（JEI 按注册顺序展示同类别配方，不能用 `HashMap` 的随机迭代顺序）。
 
 ## 门控规则
 
@@ -69,9 +70,9 @@ JEI 页面以物品为入口，建立反向索引 `item id → Set<(entryId, sta
 
 ### 原版配方页未达成前置跳转兼容层
 
-客户端 `ThaumaturgePrerequisiteCompat` 通过 JEI 官方 `IAdvancedRegistration.addRecipeCategoryDecorator` 挂接到 Thaumaturge 原版 8 个带研究门控的配方类别（奥术工作台、坩埚、盐魔粉触发、注魔 ×3、多方块结构、研究构建）：当鼠标悬停于未达成前置屏障区域时，在悬停提示中追加快捷键提示并记录本帧门控；按下 JEI 查配方（Show Recipe，默认 R）或查用途（Show Uses，默认 U）快捷键，即调用 `IRecipesGui.showRecipes` 直接跳转到本模组 JEI 研究页中的对应页（即使尚未解锁，页面内容仍由 `DisclosureGate` 严格遮蔽）。
+客户端 `ThaumaturgePrerequisiteCompat` 通过 JEI 官方 `IAdvancedRegistration.addRecipeCategoryDecorator` 挂接到 Thaumaturge 原版 7 个带研究门控的配方类别（奥术工作台、坩埚、盐魔粉触发、注魔 ×3、多方块结构；上游 26.1.2 已移除研究构建类别）：当鼠标悬停于未达成前置屏障区域时，在悬停提示中追加快捷键提示并记录本帧门控；按下 JEI 查配方（Show Recipe，默认 R）或查用途（Show Uses，默认 U）快捷键，即调用 `IRecipesGui.showRecipes` 直接跳转到本模组 JEI 研究页中的对应页（即使尚未解锁，页面内容仍由 `DisclosureGate` 严格遮蔽）。
 
-**踩坑：`IRecipeExtrasBuilder.addScrollBoxWidget` 的实参顺序是 `(width, height, x, y)`**，不是 `(x, y, width, height)`。JEI 19.70 的 `ScrollBoxRecipeWidget` 内部按 `ImmutableRect2i(p3, p4, p1, p2)` 构造，传反会把宽高当成坐标，`contentsArea` 宽度变成 `width - 16` 后抛 `IllegalArgumentException: width must be >= 0`，玩家看到的是"该配方已崩溃。请查看客户端日志以了解详情。"
+**踩坑：`IRecipeExtrasBuilder.addScrollBoxWidget` 的实参顺序是 `(width, height, x, y)`**，不是 `(x, y, width, height)`。JEI 29 的 `ScrollBoxRecipeWidget` 内部按 `ImmutableRect2i(p3, p4, p1, p2)` 构造，传反会把宽高当成坐标，`contentsArea` 宽度变成 `width - 16` 后抛 `IllegalArgumentException: width must be >= 0`，玩家看到的是"该配方已崩溃。请查看客户端日志以了解详情。"
 
 ### 分类列表里会出现大量 `???`
 
@@ -93,11 +94,11 @@ Thaumaturge 原生语言键（`TTEnglishProvider`）：
 
 ## 刷新时机
 
-- JEI 启动：JEI 的 `StartEventObserver` 要等到登录 + 配方同步之后才加载插件，因此停在标题界面的启动验证看不到任何研究类别。插件在 `registerRecipes` 里重建索引，此刻客户端 `RecipeManager` 已有完整配方。
-- 配方同步（`RecipesUpdatedEvent`）与世界切换：重建索引并增量刷新，内容未变的页面不重复添加，内容发生变化的既有页面隐藏旧实例并注册新实例。
+- JEI 启动：JEI 的 `StartEventObserver` 要等到登录 + 配方同步之后才加载插件，因此停在标题界面的启动验证看不到任何研究类别。插件在 `registerRecipes` 里重建索引，此刻客户端已通过 `RecipesReceivedEvent` 缓存了最新的 `RecipeMap`。
+- 配方同步（`RecipesReceivedEvent`）：更新 `ClientRecipeCache` 并重建索引与增量刷新，内容未变的页面不重复添加，内容发生变化的既有页面隐藏旧实例并注册新实例。配方类型由客户端在 `OnDatapackSyncEvent` 时显式请求（本模组请求原版 7 种 + Thaumaturge 6 种，见 `ThaumaturgeJei`）。
 - JEI reload：`registerRecipes` 重新走一遍，注册集合重置。
 - 研究解锁后：页面正文与研究后物品槽可见性均由 `DisclosureGate` 在构建布局时实时判定，不需要为解锁事件单独重建索引；下一次打开 JEI 即读到新状态。
-- 退出世界：以客户端当前 `PlayerResearch` 重新判定，不缓存跨世界的解锁状态。
+- 退出世界：以客户端当前 `IPlayerKnowledge` 重新判定，不缓存跨世界的解锁状态。
 
 ## 自动化验证
 

@@ -6,8 +6,6 @@ import com.leclowndu93150.thaumaturge.client.screen.research.EntryDetailScreen;
 import com.leclowndu93150.thaumaturge.client.screen.research.ThaumonomiconBrowserScreen;
 import com.leclowndu93150.thaumaturge.registry.TTItems;
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.xingluo01.thaumaturgejei.jei.ResearchAccess;
 import com.xingluo01.thaumaturgejei.research.DisclosureGate;
 import java.util.Optional;
@@ -17,13 +15,14 @@ import mezz.jei.api.gui.inputs.IJeiUserInput;
 import mezz.jei.api.gui.widgets.IRecipeWidget;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenPosition;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.lwjgl.glfw.GLFW;
@@ -41,23 +40,23 @@ import org.lwjgl.glfw.GLFW;
  */
 final class ThaumonomiconSlotWidget implements IRecipeWidget, IJeiInputHandler {
     private static final int SLOT_SIZE = 16;
-    /** 物品渲染深度位于 z=150，覆盖层与问号图标必须抬高到其上方才能正确遮盖。 */
-    private static final float OVERLAY_Z = 200.0f;
+    /** 上游问号覆盖层纹理的实际边长（32x32 整图缩放到 16x16 槽位）。 */
+    private static final int UNKNOWN_ICON_TEXTURE_SIZE = 32;
     /** 研究未解锁时的轻压暗底色，使问号覆盖层更清晰。 */
     private static final int LOCKED_SCRIM_COLOR = 0x66181818;
     /** 点亮态鼠标悬停高亮色，与原版/JEI 物品槽交互反馈一致。 */
     private static final int HOVER_HIGHLIGHT_COLOR = 0x55FFFFFF;
-    private static final ResourceLocation UNKNOWN_ICON_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath("thaumaturge", "textures/aspects/_unknown.png");
+    private static final Identifier UNKNOWN_ICON_TEXTURE =
+            Identifier.fromNamespaceAndPath("thaumaturge", "textures/aspects/_unknown.png");
     private static final Component OPEN_HINT =
             Component.translatable("jei.thaumaturge_jei.book.open_hint").withStyle(ChatFormatting.GREEN);
 
     private final ScreenPosition position;
     private final ScreenRectangle area;
-    private final ResourceLocation entryId;
+    private final Identifier entryId;
     private final int stageIndex;
 
-    ThaumonomiconSlotWidget(int x, int y, ResourceLocation entryId, int stageIndex) {
+    ThaumonomiconSlotWidget(int x, int y, Identifier entryId, int stageIndex) {
         this.position = new ScreenPosition(x, y);
         this.area = new ScreenRectangle(x, y, SLOT_SIZE, SLOT_SIZE);
         this.entryId = entryId;
@@ -80,35 +79,30 @@ final class ThaumonomiconSlotWidget implements IRecipeWidget, IJeiInputHandler {
     }
 
     @Override
-    public void drawWidget(GuiGraphics guiGraphics, double mouseX, double mouseY) {
+    public void drawWidget(GuiGraphicsExtractor guiGraphics, double mouseX, double mouseY) {
         Player player = currentPlayer();
         boolean readable = isCurrentlyReadable(player);
 
-        guiGraphics.renderItem(defaultBookStack(), 0, 0);
+        guiGraphics.item(defaultBookStack(), 0, 0);
 
-        PoseStack pose = guiGraphics.pose();
-        pose.pushPose();
-        try {
-            pose.translate(0.0f, 0.0f, OVERLAY_Z);
-            if (!readable) {
-                guiGraphics.fill(0, 0, SLOT_SIZE, SLOT_SIZE, LOCKED_SCRIM_COLOR);
-                RenderSystem.enableBlend();
-                guiGraphics.blit(
-                        UNKNOWN_ICON_TEXTURE,
-                        0,
-                        0,
-                        0.0f,
-                        0.0f,
-                        SLOT_SIZE,
-                        SLOT_SIZE,
-                        SLOT_SIZE,
-                        SLOT_SIZE);
-                RenderSystem.disableBlend();
-            } else if (isInsideWidget(mouseX, mouseY)) {
-                guiGraphics.fill(0, 0, SLOT_SIZE, SLOT_SIZE, HOVER_HIGHLIGHT_COLOR);
-            }
-        } finally {
-            pose.popPose();
+        // 后绘制的元素与物品边界相交时，GUI 渲染状态会自动叠到上一层，直接顺序绘制即可遮盖物品。
+        if (!readable) {
+            guiGraphics.fill(0, 0, SLOT_SIZE, SLOT_SIZE, LOCKED_SCRIM_COLOR);
+            guiGraphics.blit(
+                    RenderPipelines.GUI_TEXTURED,
+                    UNKNOWN_ICON_TEXTURE,
+                    0,
+                    0,
+                    0.0f,
+                    0.0f,
+                    SLOT_SIZE,
+                    SLOT_SIZE,
+                    UNKNOWN_ICON_TEXTURE_SIZE,
+                    UNKNOWN_ICON_TEXTURE_SIZE,
+                    UNKNOWN_ICON_TEXTURE_SIZE,
+                    UNKNOWN_ICON_TEXTURE_SIZE);
+        } else if (isInsideWidget(mouseX, mouseY)) {
+            guiGraphics.fill(0, 0, SLOT_SIZE, SLOT_SIZE, HOVER_HIGHLIGHT_COLOR);
         }
     }
 

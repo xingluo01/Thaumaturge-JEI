@@ -10,8 +10,8 @@ import mezz.jei.api.gui.widgets.IRecipeExtrasBuilder;
 import mezz.jei.api.gui.widgets.IScrollBoxWidget;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
-import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
+import mezz.jei.api.recipe.types.IRecipeType;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.DyeColor;
@@ -49,7 +49,7 @@ public final class StabilityCategory implements IRecipeCategory<StabilityGroup> 
     }
 
     @Override
-    public RecipeType<StabilityGroup> getRecipeType() {
+    public IRecipeType<StabilityGroup> getRecipeType() {
         return ResearchJeiPlugin.STABILITY_TYPE;
     }
 
@@ -91,7 +91,7 @@ public final class StabilityCategory implements IRecipeCategory<StabilityGroup> 
     public void createRecipeExtras(IRecipeExtrasBuilder extras, StabilityGroup group, IFocusGroup focuses) {
         int currentHeight = Math.max(MIN_HEIGHT, getHeight());
         int bodyHeight = Math.max(MIN_BODY_HEIGHT, currentHeight - 6);
-        // JEI 19.70 实参顺序为 (width, height, x, y)，详见 ResearchCategory 注释。
+        // JEI 29 实参顺序为 (width, height, x, y)，详见 ResearchCategory 注释。
         IScrollBoxWidget scroll = extras.addScrollBoxWidget(TEXT_WIDTH, bodyHeight, TEXT_X, TEXT_Y);
         scroll.setContents(buildBodyLines(group));
     }

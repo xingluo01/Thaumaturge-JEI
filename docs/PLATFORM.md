@@ -2,13 +2,13 @@
 
 ## 主线
 
-当前主线固定为 Minecraft `1.21.1` / NeoForge `21.1.x` / Java `21`。基线写在 `README.md`，事实源在 `gradle.properties` 与版本目录。新功能先在主线落地并验证，再评估移植。
+当前主线固定为 Minecraft `26.1.2` / NeoForge `26.1.x` / Java `25`。基线写在 `README.md`，事实源在 `gradle.properties` 与版本目录。新功能先在主线落地并验证，再评估移植；旧线 `1.21.1`（NeoForge `21.1.x` / Java `21`）保留在 `1.21.1` 分支维护。
 
 ## 版本三元组
 
-动工前确认三件事：Minecraft 版本、loader 名称、loader 版本。三者任一未定就不猜。1.21.1 的 API 信号是 Java 21、`DeferredItem` / `DeferredBlock`、`CustomPacketPayload`、data attachments、`runData`。
+动工前确认三件事：Minecraft 版本、loader 名称、loader 版本。三者任一未定就不猜。26.1.2 的 API 信号是 Java 25、Minecraft 类改为 Mojang 命名（`net.minecraft.resources.Identifier`、`net.minecraft.util.Util`）、GUI 绘制改用 `GuiGraphicsExtractor` 与 `Matrix3x2fStack`、客户端配方只通过 `RecipesReceivedEvent` 的 `RecipeMap` 获取。
 
-NeoForge `26.x.x` 是独立命名线，不是 `1.21.x` 的后续版本，不能按"升级"处理。跨线移植按新项目建模，复制本模板后重新锁版本。
+NeoForge `26.x.x` 是独立命名线，不是 `1.21.x` 的后续版本；本次从 `1.21.1` 迁到 `26.1.2` 是跨线移植，源码与构建脚本在 `26.1.2` 分支上重新适配，不用版本判断把两套 API 塞进同一份源码。
 
 ## 分支与仓库
 

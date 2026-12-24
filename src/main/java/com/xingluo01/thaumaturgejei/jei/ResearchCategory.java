@@ -14,10 +14,10 @@ import mezz.jei.api.gui.widgets.IScrollBoxWidget;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
-import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
+import mezz.jei.api.recipe.types.IRecipeType;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 
 /**
@@ -55,8 +55,8 @@ public final class ResearchCategory implements IRecipeCategory<ResearchPage> {
     /** 滚动正文最小保底高度，避免极端字体配置导致负高度异常。 */
     private static final int MIN_BODY_HEIGHT = 24;
     /** 借用上游神秘使的未知问号纹理（原图 32x32，按全纹理 UV 等比缩放至 16x16）。 */
-    private static final ResourceLocation UNKNOWN_ICON_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath("thaumaturge", "textures/aspects/_unknown.png");
+    private static final Identifier UNKNOWN_ICON_TEXTURE =
+            Identifier.fromNamespaceAndPath("thaumaturge", "textures/aspects/_unknown.png");
     private static final Component CATEGORY_TITLE =
             Component.translatable("jei.thaumaturge_jei.category.research");
 
@@ -73,7 +73,7 @@ public final class ResearchCategory implements IRecipeCategory<ResearchPage> {
     }
 
     @Override
-    public RecipeType<ResearchPage> getRecipeType() {
+    public IRecipeType<ResearchPage> getRecipeType() {
         return ResearchJeiPlugin.TYPE;
     }
 
@@ -156,7 +156,7 @@ public final class ResearchCategory implements IRecipeCategory<ResearchPage> {
         IDrawable headerDrawable =
                 ResearchAccess.createHeaderDrawable(TEXT_WIDTH, header.title(), header.category());
 
-        // JEI 19.70 的实参顺序是 (width, height, x, y)，不是 (x, y, width, height)：
+        // JEI 29 的实参顺序是 (width, height, x, y)，不是 (x, y, width, height)：
         // ScrollBoxRecipeWidget 内部按 ImmutableRect2i(p3, p4, p1, p2) 构造，传反会把宽高当成坐标，
         // contentsArea 宽度变成 width-16 后抛 IllegalArgumentException: width must be >= 0。
         if (headerDrawable != null && headerDrawable.getHeight() > 0) {

@@ -1,7 +1,7 @@
 package com.xingluo01.thaumaturgejei.research;
 
 import java.util.List;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -13,7 +13,7 @@ import net.minecraft.world.item.ItemStack;
  * 在绘制时按当前玩家状态实时判定，不预渲染任何可剧透文本。
  */
 public record ResearchPage(
-        ResourceLocation entryId,
+        Identifier entryId,
         int stageIndex,
         List<ItemStack> beforeItems,
         List<ItemStack> afterItems) {

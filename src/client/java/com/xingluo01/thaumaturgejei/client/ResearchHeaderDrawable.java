@@ -1,13 +1,13 @@
 package com.xingluo01.thaumaturgejei.client;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.List;
 import mezz.jei.api.gui.drawable.IDrawable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
+import org.joml.Matrix3x2fStack;
 
 /**
  * 研究页顶部固定标题头（仅客户端）。
@@ -96,7 +96,7 @@ final class ResearchHeaderDrawable implements IDrawable {
     }
 
     @Override
-    public void draw(GuiGraphics guiGraphics, int xOffset, int yOffset) {
+    public void draw(GuiGraphicsExtractor guiGraphics, int xOffset, int yOffset) {
         Minecraft client = Minecraft.getInstance();
         if (client == null || client.font == null) {
             return;
@@ -119,21 +119,21 @@ final class ResearchHeaderDrawable implements IDrawable {
     }
 
     private static void drawScaled(
-            GuiGraphics guiGraphics,
+            GuiGraphicsExtractor guiGraphics,
             Font font,
             FormattedCharSequence line,
             int x,
             int y,
             float scale,
             int color) {
-        PoseStack pose = guiGraphics.pose();
-        pose.pushPose();
+        Matrix3x2fStack pose = guiGraphics.pose();
+        pose.pushMatrix();
         try {
-            pose.translate(x, y, 0.0f);
-            pose.scale(scale, scale, 1.0f);
-            guiGraphics.drawString(font, line, 0, 0, color, false);
+            pose.translate(x, y);
+            pose.scale(scale, scale);
+            guiGraphics.text(font, line, 0, 0, color, false);
         } finally {
-            pose.popPose();
+            pose.popMatrix();
         }
     }
 

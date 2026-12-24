@@ -1,7 +1,7 @@
 package com.xingluo01.thaumaturgejei.research;
 
-import com.leclowndu93150.thaumaturge.api.capability.PlayerResearch;
-import com.leclowndu93150.thaumaturge.api.capability.PlayerResearchAccess;
+import com.leclowndu93150.thaumaturge.api.capability.IPlayerKnowledge;
+import com.leclowndu93150.thaumaturge.api.capability.KnowledgeAccess;
 import com.leclowndu93150.thaumaturge.api.research.CategoryComponents;
 import com.leclowndu93150.thaumaturge.api.research.IResearchCategory;
 import com.leclowndu93150.thaumaturge.api.research.IResearchEntry;
@@ -13,7 +13,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 
 /**
@@ -74,18 +74,18 @@ public final class DisclosureGate {
 
     /** 判定某研究页对当前玩家的披露三态。 */
     public static DisclosureState stateOf(
-            Player player, ResourceLocation entryId, int stageIndex, IResearchEntry entry, IResearchStage stage) {
+            Player player, Identifier entryId, int stageIndex, IResearchEntry entry, IResearchStage stage) {
         if (entryId == null || entry == null || stage == null || stageIndex < 0 || stageIndex >= entry.stages().size()) {
             return DisclosureState.LOCKED;
         }
-        PlayerResearch research = researchOf(player);
+        IPlayerKnowledge research = researchOf(player);
         if (research == null) {
             return DisclosureState.LOCKED;
         }
         if (isStageCompleted(research, entryId, stageIndex)) {
             return DisclosureState.COMPLETED;
         }
-        if (research.hasReachedStage(entryId, stageIndex)) {
+        if (research.isResearchKnown(entryId, stageIndex)) {
             return DisclosureState.UNLOCKED_INCOMPLETE;
         }
         // 仅在第 0 阶段且前置封锁链全部通过时标为"可研习但未完成"；后续阶段必须先推进前序阶段。
@@ -102,7 +102,7 @@ public final class DisclosureGate {
      * 均返回 {@code false}，对应独立槽临时以神秘使未知问号图标占位。
      */
     public static boolean isAfterItemsVisible(
-            Player player, ResourceLocation entryId, int stageIndex, IResearchEntry entry, IResearchStage stage) {
+            Player player, Identifier entryId, int stageIndex, IResearchEntry entry, IResearchStage stage) {
         return stateOf(player, entryId, stageIndex, entry, stage) == DisclosureState.COMPLETED;
     }
 
@@ -111,7 +111,7 @@ public final class DisclosureGate {
      * 仅满足前置但尚未解锁条目时仍走遮蔽文本，避免泄露条目标题与正文。
      */
     public static boolean isTextReadable(
-            Player player, ResourceLocation entryId, int stageIndex, IResearchEntry entry, IResearchStage stage) {
+            Player player, Identifier entryId, int stageIndex, IResearchEntry entry, IResearchStage stage) {
         DisclosureState state = stateOf(player, entryId, stageIndex, entry, stage);
         if (state == DisclosureState.COMPLETED) {
             return true;
@@ -119,8 +119,8 @@ public final class DisclosureGate {
         if (state != DisclosureState.UNLOCKED_INCOMPLETE) {
             return false;
         }
-        PlayerResearch research = researchOf(player);
-        return research != null && research.hasReachedStage(entryId, stageIndex);
+        IPlayerKnowledge research = researchOf(player);
+        return research != null && research.isResearchKnown(entryId, stageIndex);
     }
 
     /**
@@ -130,7 +130,7 @@ public final class DisclosureGate {
      * {@code entry.category()}，防止通过大章名泄露未解锁条目信息。
      */
     public static PageHeader pageHeader(
-            Player player, ResourceLocation entryId, int stageIndex, IResearchEntry entry, IResearchStage stage) {
+            Player player, Identifier entryId, int stageIndex, IResearchEntry entry, IResearchStage stage) {
         if (!isTextReadable(player, entryId, stageIndex, entry, stage)) {
             return new PageHeader(UNKNOWN_TITLE, UNKNOWN_TITLE);
         }
@@ -143,7 +143,7 @@ public final class DisclosureGate {
      * <p>未达可读条件时返回上游原生遮蔽正文；前置已满足但尚未在手册解锁时附一行通用提示。
      */
     public static List<FormattedText> bodyLines(
-            Player player, ResourceLocation entryId, int stageIndex, IResearchEntry entry, IResearchStage stage) {
+            Player player, Identifier entryId, int stageIndex, IResearchEntry entry, IResearchStage stage) {
         DisclosureState state = stateOf(player, entryId, stageIndex, entry, stage);
         if (!isTextReadable(player, entryId, stageIndex, entry, stage)) {
             if (state == DisclosureState.UNLOCKED_INCOMPLETE) {
@@ -162,7 +162,7 @@ public final class DisclosureGate {
      * 一页的完整合并行（标题 + 大章 + 空行 + 正文），作为客户端标题头控件不可用时的降级视图。
      */
     public static List<FormattedText> pageLines(
-            Player player, ResourceLocation entryId, int stageIndex, IResearchEntry entry, IResearchStage stage) {
+            Player player, Identifier entryId, int stageIndex, IResearchEntry entry, IResearchStage stage) {
         PageHeader header = pageHeader(player, entryId, stageIndex, entry, stage);
         List<FormattedText> body = bodyLines(player, entryId, stageIndex, entry, stage);
         List<FormattedText> lines = new ArrayList<>(body.size() + 3);
@@ -204,9 +204,9 @@ public final class DisclosureGate {
     }
 
     /** 该页在当前玩家下是否已达可读阶段；页面绘制与运行期自检共用同一个判定。 */
-    public static boolean isReadable(Player player, ResourceLocation entryId, int stageIndex) {
-        PlayerResearch research = researchOf(player);
-        return research != null && research.hasReachedStage(entryId, stageIndex);
+    public static boolean isReadable(Player player, Identifier entryId, int stageIndex) {
+        IPlayerKnowledge research = researchOf(player);
+        return research != null && research.isResearchKnown(entryId, stageIndex);
     }
 
     /**
@@ -214,24 +214,24 @@ public final class DisclosureGate {
      * 用来区分"玩家确实没研究"和"数据没绑定上"——两者都会让所有页显示遮蔽。
      */
     public static int knownCount(Player player) {
-        PlayerResearch research = researchOf(player);
-        return research == null ? -1 : research.knownEntries().size();
+        IPlayerKnowledge research = researchOf(player);
+        return research == null ? -1 : research.researchList().size();
     }
 
-    private static boolean isStageCompleted(PlayerResearch research, ResourceLocation entryId, int stageIndex) {
-        return research.hasCompleted(entryId) || research.stageOf(entryId) > stageIndex;
+    private static boolean isStageCompleted(IPlayerKnowledge research, Identifier entryId, int stageIndex) {
+        return research.isResearchComplete(entryId) || research.researchStage(entryId) > stageIndex;
     }
 
     private static boolean prerequisitesSatisfied(
-            PlayerResearch research, IResearchEntry entry, IResearchStage stage) {
+            IPlayerKnowledge research, IResearchEntry entry, IResearchStage stage) {
         Holder<IResearchCategory> category = entry.category();
         if (category != null) {
             // 分类 Holder 未绑定时按 fail-closed 处理，不放行门控。
             if (!category.isBound()) {
                 return false;
             }
-            ResourceLocation categoryReq = category.value().requiredResearch().orElse(null);
-            if (categoryReq != null && !research.hasCompleted(categoryReq)) {
+            Identifier categoryReq = category.value().requiredResearch().orElse(null);
+            if (categoryReq != null && !research.isResearchComplete(categoryReq)) {
                 return false;
             }
         }
@@ -240,8 +240,8 @@ public final class DisclosureGate {
                 return false;
             }
         }
-        for (ResourceLocation required : stage.requiredResearch()) {
-            if (!research.hasCompleted(required)) {
+        for (Identifier required : stage.requiredResearch()) {
+            if (!research.isResearchComplete(required)) {
                 return false;
             }
         }
@@ -249,7 +249,7 @@ public final class DisclosureGate {
     }
 
     /** 玩家研究数据；玩家不存在或未绑定数据时返回 null，调用方一律按未解锁处理。 */
-    private static PlayerResearch researchOf(Player player) {
-        return player == null ? null : PlayerResearchAccess.of(player);
+    private static IPlayerKnowledge researchOf(Player player) {
+        return player == null ? null : KnowledgeAccess.of(player);
     }
 }

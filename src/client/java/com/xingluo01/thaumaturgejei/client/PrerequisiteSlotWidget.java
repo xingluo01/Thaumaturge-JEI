@@ -5,8 +5,6 @@ import com.leclowndu93150.thaumaturge.api.research.IResearchStage;
 import com.leclowndu93150.thaumaturge.client.render.research.EntryIconRenderer;
 import com.leclowndu93150.thaumaturge.registry.TTItems;
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.xingluo01.thaumaturgejei.jei.ResearchAccess;
 import com.xingluo01.thaumaturgejei.jei.ResearchJeiPlugin;
 import com.xingluo01.thaumaturgejei.research.DisclosureGate;
@@ -18,16 +16,18 @@ import mezz.jei.api.gui.inputs.IJeiInputHandler;
 import mezz.jei.api.gui.inputs.IJeiUserInput;
 import mezz.jei.api.gui.widgets.IRecipeWidget;
 import net.minecraft.ChatFormatting;
-import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenPosition;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.util.Util;
+import org.joml.Matrix3x2fStack;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -48,10 +48,8 @@ import org.lwjgl.glfw.GLFW;
  */
 final class PrerequisiteSlotWidget implements IRecipeWidget, IJeiInputHandler {
     private static final int SLOT_SIZE = 16;
-    /** 物品渲染深度位于 z=150，覆盖层与角标必须抬高到其上方。 */
-    private static final float OVERLAY_Z = 200.0f;
-    private static final float HOVER_Z = 205.0f;
-    private static final float BADGE_Z = 210.0f;
+    /** 上游问号覆盖层纹理的实际边长（32x32 整图缩放到 16x16 槽位）。 */
+    private static final int UNKNOWN_ICON_TEXTURE_SIZE = 32;
     /** 末槽轮换间隔（毫秒），鼠标悬停时暂停轮换便于精确点击。 */
     private static final long CYCLE_INTERVAL_MS = 1500L;
     /** 多前置末槽右下角数字角标的缩放比例。 */
@@ -61,8 +59,8 @@ final class PrerequisiteSlotWidget implements IRecipeWidget, IJeiInputHandler {
     /** 悬停高亮色，提示槽位可点击。 */
     private static final int HOVER_HIGHLIGHT_COLOR = 0x55FFFFFF;
     private static final int BADGE_TEXT_COLOR = 0xFFFFFF;
-    private static final ResourceLocation UNKNOWN_ICON_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath("thaumaturge", "textures/aspects/_unknown.png");
+    private static final Identifier UNKNOWN_ICON_TEXTURE =
+            Identifier.fromNamespaceAndPath("thaumaturge", "textures/aspects/_unknown.png");
     private static final Component UNKNOWN_TITLE =
             Component.translatable("tooltip.thaumaturge.aspect.unknown.short");
     private static final Component PREREQ_LABEL =
@@ -74,7 +72,7 @@ final class PrerequisiteSlotWidget implements IRecipeWidget, IJeiInputHandler {
 
     private final ScreenPosition position;
     private final ScreenRectangle area;
-    private final ResourceLocation currentEntryId;
+    private final Identifier currentEntryId;
     private final List<ResearchLookup.Reference> targets;
     private int displayIndex;
     private long lastSwitchMillis;
@@ -82,7 +80,7 @@ final class PrerequisiteSlotWidget implements IRecipeWidget, IJeiInputHandler {
     PrerequisiteSlotWidget(
             int x,
             int y,
-            ResourceLocation currentEntryId,
+            Identifier currentEntryId,
             List<ResearchLookup.Reference> targets) {
         this.position = new ScreenPosition(x, y);
         this.area = new ScreenRectangle(x, y, SLOT_SIZE, SLOT_SIZE);
@@ -108,7 +106,7 @@ final class PrerequisiteSlotWidget implements IRecipeWidget, IJeiInputHandler {
     }
 
     @Override
-    public void drawWidget(GuiGraphics guiGraphics, double mouseX, double mouseY) {
+    public void drawWidget(GuiGraphicsExtractor guiGraphics, double mouseX, double mouseY) {
         if (targets.isEmpty()) {
             return;
         }
@@ -121,43 +119,26 @@ final class PrerequisiteSlotWidget implements IRecipeWidget, IJeiInputHandler {
         Object icon = resolveDisplayIcon(targetEntry);
         EntryIconRenderer.drawResearchIcon(guiGraphics, 0, 0, icon, !readable);
 
+        // 后绘制的元素与物品边界相交时，GUI 渲染状态会自动叠到上一层，直接顺序绘制即可遮盖物品。
         if (!readable) {
-            PoseStack pose = guiGraphics.pose();
-            pose.pushPose();
-            try {
-                pose.translate(0.0f, 0.0f, OVERLAY_Z);
-                guiGraphics.fill(0, 0, SLOT_SIZE, SLOT_SIZE, LOCKED_SCRIM_COLOR);
-                RenderSystem.enableBlend();
-                try {
-                    guiGraphics.blit(
-                            UNKNOWN_ICON_TEXTURE,
-                            0,
-                            0,
-                            SLOT_SIZE,
-                            SLOT_SIZE,
-                            0.0f,
-                            0.0f,
-                            SLOT_SIZE,
-                            SLOT_SIZE,
-                            SLOT_SIZE,
-                            SLOT_SIZE);
-                } finally {
-                    RenderSystem.disableBlend();
-                }
-            } finally {
-                pose.popPose();
-            }
+            guiGraphics.fill(0, 0, SLOT_SIZE, SLOT_SIZE, LOCKED_SCRIM_COLOR);
+            guiGraphics.blit(
+                    RenderPipelines.GUI_TEXTURED,
+                    UNKNOWN_ICON_TEXTURE,
+                    0,
+                    0,
+                    0.0f,
+                    0.0f,
+                    SLOT_SIZE,
+                    SLOT_SIZE,
+                    UNKNOWN_ICON_TEXTURE_SIZE,
+                    UNKNOWN_ICON_TEXTURE_SIZE,
+                    UNKNOWN_ICON_TEXTURE_SIZE,
+                    UNKNOWN_ICON_TEXTURE_SIZE);
         }
 
         if (hovered) {
-            PoseStack pose = guiGraphics.pose();
-            pose.pushPose();
-            try {
-                pose.translate(0.0f, 0.0f, HOVER_Z);
-                guiGraphics.fill(0, 0, SLOT_SIZE, SLOT_SIZE, HOVER_HIGHLIGHT_COLOR);
-            } finally {
-                pose.popPose();
-            }
+            guiGraphics.fill(0, 0, SLOT_SIZE, SLOT_SIZE, HOVER_HIGHLIGHT_COLOR);
         }
 
         if (targets.size() > 1) {
@@ -244,7 +225,7 @@ final class PrerequisiteSlotWidget implements IRecipeWidget, IJeiInputHandler {
         return new ItemStack(TTItems.RESEARCH_NOTE.get());
     }
 
-    private static void drawCountBadge(GuiGraphics guiGraphics, int count) {
+    private static void drawCountBadge(GuiGraphicsExtractor guiGraphics, int count) {
         Minecraft client = Minecraft.getInstance();
         if (client == null || client.font == null) {
             return;
@@ -252,16 +233,15 @@ final class PrerequisiteSlotWidget implements IRecipeWidget, IJeiInputHandler {
         Font font = client.font;
         String text = String.valueOf(count);
         int textWidth = font.width(text);
-        PoseStack pose = guiGraphics.pose();
-        pose.pushPose();
+        Matrix3x2fStack pose = guiGraphics.pose();
+        pose.pushMatrix();
         try {
-            pose.translate(0.0f, 0.0f, BADGE_Z);
-            pose.scale(BADGE_SCALE, BADGE_SCALE, 1.0f);
+            pose.scale(BADGE_SCALE, BADGE_SCALE);
             int drawX = Math.round((SLOT_SIZE - 0.5f) / BADGE_SCALE) - textWidth;
             int drawY = Math.round((SLOT_SIZE - 0.5f) / BADGE_SCALE) - font.lineHeight + 1;
-            guiGraphics.drawString(font, text, drawX, drawY, BADGE_TEXT_COLOR, true);
+            guiGraphics.text(font, text, drawX, drawY, BADGE_TEXT_COLOR, true);
         } finally {
-            pose.popPose();
+            pose.popMatrix();
         }
     }
 

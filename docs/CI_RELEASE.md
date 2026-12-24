@@ -49,8 +49,9 @@ Modrinth 新项目在草稿态下没有版本时不会进入审核。用 `.githu
 | `CURSEFORGE_TOKEN` | Secret | CurseForge 账户 token（UUID 形），用于上传；不是 console API key |
 | `MODRINTH_PROJECT_ID` | Variable | Modrinth 项目 id 或 slug；发布前由 workflow 经 API 解析成 id |
 | `CURSEFORGE_PROJECT_ID` | Variable | CurseForge **数字**项目 id，不能用 slug |
-| `MODRINTH_DEPENDENCIES` | Variable | mc-publish 依赖串；当前 `jei@19.70.0.469(required)`，Thaumaturge 上 Modrinth 后补 |
+| `MODRINTH_DEPENDENCIES` | Variable | mc-publish 依赖串；当前 `jei@29.47.0.111(required)`，Thaumaturge 上 Modrinth 后补 |
 | `CURSEFORGE_RELATIONS` | Variable | relations 串，格式 `slug:relationType`，逗号后不加空格；当前 `jei:requiredDependency,thaumaturge:requiredDependency` |
+| `CURSEFORGE_GAME_VERSIONS` | Variable | CurseForge gameVersions 数字 id 串（含环境组），逗号分隔；26.1.2 的 id 用带 token 的 `/api/game/versions` 查，勿沿用 1.21.1 的 `11779,10150,9638,9639` |
 | `GITHUB_TOKEN` | 内建 | `permissions: contents: write`，创建 Release 与附件 |
 
 规约：CI 启动时逐个检查变量非空，缺失即 `exit 1` 并给出可操作提示，不带空值继续。凭据不写进 workflow 文件、不进日志。
@@ -59,9 +60,9 @@ Modrinth 新项目在草稿态下没有版本时不会进入审核。用 `.githu
 
 - 上传走 `https://minecraft.curseforge.com/api/projects/{数字id}/upload-file`，header `X-Api-Token`，凭据是账户页生成的 UUID 形 token；只认数字 project id，slug 会 302 到错误页。
 - 读元数据走 `https://api.curseforge.com/v1/...`，header `x-api-key`，凭据是 console 的 bcrypt 串（`$2a$10$…`）。两者不通用。
-- `gameVersions` 必须是**数字 id 数组且含环境组**：1.21.1 = `11779`、NeoForge = `10150`、Client = `9638`、Server = `9639`。Eternal API 的编号是另一套（1.21.1 = 89/12735），混用报 `Invalid game version ID`。
+- `gameVersions` 必须是**数字 id 数组且含环境组**：每个 MC 版本与 loader、环境（Client/Server）各有一个数字 id，且不同 API 编号不同（Eternal API 是另一套）；混用报 `Invalid game version ID`。1.21.1 时代的数字是 `11779,10150,9638,9639`，26.1.2 的数字 id 尚未复核，已改为从仓库 Variable `CURSEFORGE_GAME_VERSIONS` 读取，发版前用带 token 的 `/api/game/versions` 查得正确值后填入。
 - 上传 Action（如 `itsmeow/curseforge-upload`）不会自动补环境组，匹配不到的名称静默丢弃；直接写数字 id。`relations` 用 slug，逗号后**不加空格**（Action 不 trim）。
-- 上传后回读项目，确认 `gameVersions` 名称是 `Client / 1.21.1 / NeoForge / Server`。
+- 上传后回读项目，确认 `gameVersions` 名称是 `Client / 26.1.2 / NeoForge / Server`。
 
 ### Modrinth
 
@@ -81,7 +82,7 @@ Modrinth 新项目在草稿态下没有版本时不会进入审核。用 `.githu
 
 复制 workflow 到新项目后：
 
-1. 确认 tag 格式、产物名模板（`<mod_id>-1.21.1-neoforge-<version>.jar`）。
+1. 确认 tag 格式、产物名模板（`<mod_id>-26.1.2-neoforge-<version>.jar`），以及 CI 使用 JDK 25。
 2. 配置仓库 Secrets / Variables；用 dry_run 跑一次，检查构建、changelog 来源、附件路径断言。
 3. 按项目依赖补充 Modrinth / CurseForge 的 `relations`（required / optional），不要从别的模组抄。
 4. 在 `.github/workflows/build.yml` 的"禁止上游 jar"步骤中列出本项目的上游 mod 名。

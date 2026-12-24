@@ -18,13 +18,13 @@
 | Modrinth categories | `utility`、`magic` |
 | CurseForge categories | `Utility`、`Magic` |
 | Modrinth environment | `client_only`（只提供 JEI 界面；专用服务端不需要） |
-| Game version | `1.21.1` |
+| Game version | `26.1.2` |
 | Loader | `NeoForge` |
-| NeoForge 版本范围 | `21.1.265` 起，`21.2.0` 以下 |
-| Java | `21` |
-| 必需依赖 | Thaumaturge `1.1.0`、JEI `19.70.0.469-neoforge` |
+| NeoForge 版本范围 | `26` 起（mods.toml 区间 `[26,)`，目标基线 `26.1.2.122`） |
+| Java | `25` |
+| 必需依赖 | Thaumaturge `1.1.0`、JEI `29.47.0.111-neoforge` |
 | 首个版本号 | `0.1.0` |
-| 产物文件名 | `thaumaturge_jei-1.21.1-neoforge-0.1.0.jar` |
+| 产物文件名 | `thaumaturge_jei-26.1.2-neoforge-0.1.0.jar` |
 
 ## 二、Description（英文，直接粘贴到两个平台）
 
@@ -37,17 +37,17 @@ A NeoForge add-on that brings Thaumonomicon research into JEI without spoiling i
 
 - **Research disclosure**: JEI generates one page per research entry and stage from Thaumaturge's registries. Titles, stage text and related items follow your actual research progress.
 - **No spoilers**: before a stage is readable, the title and body use Thaumaturge's own masked text. Entry names, prerequisites, recipe IDs and unlock rewards are not revealed.
-- **Infusion stability reference**: a JEI category lists stabilisers currently available from tags and `AltarStabiliser` implementations, including data-pack additions, with decay and recommended placement counts.
+- **Infusion stability reference**: a JEI category lists stabilisers currently available from tags and `IInfusionStabiliser` implementations, including data-pack additions, with decay and recommended placement counts.
 - **Essentia from items**: a JEI category shows which aspects an item distills into and how many, using Thaumaturge's own aspect data and page styling.
 - **Research shortcuts**: press U / R on a related item to open its research page, and use the book slot to jump to the matching Thaumonomicon page.
 
 ## Requirements
 
-- Minecraft 1.21.1
-- NeoForge 21.1.265 or newer in the 21.1.x line
-- Java 21
+- Minecraft 26.1.2
+- NeoForge 26 or newer (targeted at 26.1.2.122)
+- Java 25
 - Thaumaturge 1.1.0 (required)
-- Just Enough Items (JEI) 19.70.0.469 for NeoForge (required)
+- Just Enough Items (JEI) 29.47.0.111 for NeoForge (required)
 
 Install both required mods alongside this one. This add-on does not modify Thaumaturge and does not bundle upstream mods.
 
@@ -74,7 +74,7 @@ AGPL-3.0-only. The full license text is in the repository root.
 
 - `jei`：Required，relations 写 `jei:requiredDependency`，逗号后不加空格。
 - `thaumaturge`：Required，relations 写 `thaumaturge:requiredDependency`；项目数字 ID 为 `1628024`，用于上传接口，不用于 relations。
-- 上传后回读 `gameVersions`，确认名称为 `Client / 1.21.1 / NeoForge / Server`。
+- 上传后回读 `gameVersions`，确认名称为 `Client / 26.1.2 / NeoForge / Server`。
 
 ## 四、首个版本上传参数
 
@@ -82,9 +82,9 @@ AGPL-3.0-only. The full license text is in the repository root.
 |---|---|
 | Version number | `0.1.0` |
 | Release channel | `Release` |
-| Game version | `1.21.1` |
+| Game version | `26.1.2` |
 | Loader | `NeoForge` |
-| Primary file | `build/libs/thaumaturge_jei-1.21.1-neoforge-0.1.0.jar` |
+| Primary file | `build/libs/thaumaturge_jei-26.1.2-neoforge-0.1.0.jar` |
 | Changelog | 取 `CHANGELOG_UNRELEASED.md` 搬运到 `CHANGELOG.md` 后的 `## [0.1.0]` 段落 |
 
 ## 五、注册前仍需人工确认

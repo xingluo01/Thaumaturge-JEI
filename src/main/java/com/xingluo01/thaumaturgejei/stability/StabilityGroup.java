@@ -1,6 +1,6 @@
 package com.xingluo01.thaumaturgejei.stability;
 
-import com.leclowndu93150.thaumaturge.api.infusion.AltarStabiliser;
+import com.leclowndu93150.thaumaturge.api.infusion.IInfusionStabiliser;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
@@ -93,11 +93,11 @@ public record StabilityGroup(
 
     /**
      * 单侧缺失镜像时的真实扣分绝对值：上游 {@code InfusionStabilitySurvey} 对非稳定物镜像位按默认
-     * {@code AltarStabiliser.STANDARD_PAIR_VALUE (0.1)} 建档，并扣 {@code -max(amountA, amountB)}，
+     * {@code IInfusionStabiliser.DEFAULT_STABILIZATION (0.1)} 建档，并扣 {@code -max(amountA, amountB)}，
      * 因此基础值低于 0.1 的稳定物（如镶嵌 0.025）缺镜像仍扣 0.1。
      */
     public float missingMirrorPenalty() {
-        return Math.max(baseAmount, AltarStabiliser.STANDARD_PAIR_VALUE);
+        return Math.max(baseAmount, IInfusionStabiliser.DEFAULT_STABILIZATION);
     }
 
     /** 格式化基础参数与上限（去多余尾零，例如 {@code 0.1}、{@code 0.15}、{@code 0.025}）。 */

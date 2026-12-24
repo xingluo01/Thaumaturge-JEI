@@ -18,25 +18,27 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.item.crafting.RecipeMap;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RecipesReceivedEvent;
 
 /**
- * main / client 桥接实现。只在客户端执行，负责把当前玩家、注册表访问与配方管理器交给 main 侧。
+ * main / client 桥接实现。只在客户端执行，负责把当前玩家、注册表访问与配方集交给 main 侧。
  *
- * <p>索引在配方同步后重建：登录瞬间客户端 {@code RecipeManager} 还没有完整配方，等到
- * {@code RecipesUpdatedEvent} 才能把阶段配方与 {@code ResearchGated} 产出纳入反向索引。
+ * <p>索引在配方同步后重建：26.1.2 客户端不再持有 {@code RecipeManager}，配方经
+ * {@code RecipesReceivedEvent} 下发到 {@link ClientRecipeCache} 后才能把阶段配方与
+ * {@code ResearchGated} 产出纳入反向索引。
  * JEI 启动时 {@link ResearchJeiPlugin} 会再重建一次并注册页面。
  */
 @EventBusSubscriber(modid = "thaumaturge_jei", value = Dist.CLIENT)
 public final class ResearchClientBridge implements ResearchAccess.ClientBridge {
-    /** JEI 19.70 RecipesGui 面板纵向开销：顶部导航头 32 + 布局边距 8 + 配方边框 8 + 4px 缓冲。 */
+    /** JEI 29 RecipesGui 面板纵向开销：顶部导航头 32 + 布局边距 8 + 配方边框 8 + 4px 缓冲。 */
     private static final int JEI_RECIPE_CHROME_HEIGHT = 52;
-    /** JEI 19.70 RecipeGuiSizing 的最小/默认最大面板高度与居中搜索栏预留。 */
+    /** JEI 29 RecipeGuiSizing 的最小/默认最大面板高度与居中搜索栏预留。 */
     private static final int JEI_DEFAULT_MIN_PANEL_HEIGHT = 175;
     private static final int JEI_DEFAULT_MAX_PANEL_HEIGHT = 350;
     private static final int JEI_VERTICAL_MARGIN = 76;
@@ -61,12 +63,8 @@ public final class ResearchClientBridge implements ResearchAccess.ClientBridge {
     }
 
     @Override
-    public RecipeManager recipeManager() {
-        Minecraft client = minecraft();
-        if (client == null || client.level == null) {
-            return null;
-        }
-        return client.level.getRecipeManager();
+    public RecipeMap recipeMap() {
+        return ClientRecipeCache.recipeMap();
     }
 
     @Override
@@ -92,7 +90,7 @@ public final class ResearchClientBridge implements ResearchAccess.ClientBridge {
 
     @Override
     public void addBookWidget(
-            IRecipeExtrasBuilder extras, int x, int y, ResourceLocation entryId, int stageIndex) {
+            IRecipeExtrasBuilder extras, int x, int y, Identifier entryId, int stageIndex) {
         if (extras == null || entryId == null) {
             return;
         }
@@ -106,7 +104,7 @@ public final class ResearchClientBridge implements ResearchAccess.ClientBridge {
             IRecipeExtrasBuilder extras,
             int x,
             int y,
-            ResourceLocation currentEntryId,
+            Identifier currentEntryId,
             List<ResearchLookup.Reference> targets) {
         if (extras == null || targets == null || targets.isEmpty()) {
             return;
@@ -144,21 +142,20 @@ public final class ResearchClientBridge implements ResearchAccess.ClientBridge {
     }
 
     /**
-     * 配方同步完成后重建索引：此时客户端 {@code RecipeManager} 已有完整配方，
+     * 配方同步完成后更新缓存并重建索引：此时客户端已有服务端下发的最新配方集，
      * 阶段配方与 {@code ResearchGated} 产出才能进入反向索引。
      */
     @SubscribeEvent
-    public static void onRecipesUpdated(net.neoforged.neoforge.client.event.RecipesUpdatedEvent event) {
+    public static void onRecipesReceived(RecipesReceivedEvent event) {
+        ClientRecipeCache.update(event.getRecipeMap());
         rebuild();
     }
 
     /** 标签同步或数据包重载后刷新注魔稳定物目录，使数据包新增的 tag 稳定物立即生效。 */
     @SubscribeEvent
-    public static void onTagsUpdated(net.neoforged.neoforge.event.TagsUpdatedEvent event) {
-        if (event.getUpdateCause() == net.neoforged.neoforge.event.TagsUpdatedEvent.UpdateCause.CLIENT_PACKET_RECEIVED) {
-            ResearchAccess.rebuildStabilityCatalog();
-            ResearchJeiPlugin.refreshStabilityRecipes();
-        }
+    public static void onTagsUpdated(net.neoforged.neoforge.event.TagsUpdatedEvent.ClientPacketReceived event) {
+        ResearchAccess.rebuildStabilityCatalog();
+        ResearchJeiPlugin.refreshStabilityRecipes();
     }
 
     /** JEI 运行时可用后要等一 tick 才能建布局，自检挂在这里消费待办。 */

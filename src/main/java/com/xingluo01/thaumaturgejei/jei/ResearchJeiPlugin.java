@@ -27,15 +27,15 @@ import mezz.jei.api.recipe.IFocusFactory;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.IRecipeManager;
 import mezz.jei.api.recipe.RecipeIngredientRole;
-import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
+import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.registration.IAdvancedRegistration;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
@@ -43,7 +43,7 @@ import net.minecraft.world.item.ItemStack;
  * 本模组的 JEI 入口，注册「魔导手册研究」与「注魔稳定物」两个自定义 recipe 类别。
  *
  * <p>本类位于 main 源集且不引用 net.minecraft.client：类别绘制只覆写 createRecipeExtras，
- * 其签名不含 GuiGraphics。玩家与注册表访问由 client 源集注入。
+ * 其签名不含 GuiGraphicsExtractor。玩家与注册表访问由 client 源集注入。
  *
  * @see docs/ARCHITECTURE.md
  * @see docs/RESEARCH_DISCLOSURE.md
@@ -52,18 +52,18 @@ import net.minecraft.world.item.ItemStack;
 @JeiPlugin
 public final class ResearchJeiPlugin implements IModPlugin {
     /** 研究页 recipe 类型。 */
-    public static final RecipeType<ResearchPage> TYPE =
-            RecipeType.create(ThaumaturgeJei.MOD_ID, "research_page", ResearchPage.class);
+    public static final IRecipeType<ResearchPage> TYPE =
+            IRecipeType.create(ThaumaturgeJei.MOD_ID, "research_page", ResearchPage.class);
 
     /** 注魔稳定物概览 recipe 类型。 */
-    public static final RecipeType<StabilityGroup> STABILITY_TYPE =
-            RecipeType.create(ThaumaturgeJei.MOD_ID, "infusion_stability", StabilityGroup.class);
+    public static final IRecipeType<StabilityGroup> STABILITY_TYPE =
+            IRecipeType.create(ThaumaturgeJei.MOD_ID, "infusion_stability", StabilityGroup.class);
 
     /** 「从物品提取要素」参考页 recipe 类型。 */
-    public static final RecipeType<AspectFromItemRecipe> ASPECT_TYPE =
-            RecipeType.create(ThaumaturgeJei.MOD_ID, "aspect_from_item", AspectFromItemRecipe.class);
+    public static final IRecipeType<AspectFromItemRecipe> ASPECT_TYPE =
+            IRecipeType.create(ThaumaturgeJei.MOD_ID, "aspect_from_item", AspectFromItemRecipe.class);
 
-    private static final ResourceLocation UID = ResourceLocation.fromNamespaceAndPath(ThaumaturgeJei.MOD_ID, "jei");
+    private static final Identifier UID = Identifier.fromNamespaceAndPath(ThaumaturgeJei.MOD_ID, "jei");
 
     /** 已交给 JEI 的页面映射，按内容比对支持重载时替换过时页面、避免重复注册。 */
     private static final Map<String, ResearchPage> REGISTERED = new HashMap<>();
@@ -81,7 +81,7 @@ public final class ResearchJeiPlugin implements IModPlugin {
     private static volatile boolean layoutCheckPending;
 
     @Override
-    public ResourceLocation getPluginUid() {
+    public Identifier getPluginUid() {
         return UID;
     }
 
@@ -106,7 +106,7 @@ public final class ResearchJeiPlugin implements IModPlugin {
 
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
-        registration.addRecipeCatalysts(STABILITY_TYPE, TTItems.INFUSION_MATRIX.get());
+        registration.addCraftingStation(STABILITY_TYPE, TTItems.INFUSION_MATRIX.get());
     }
 
     @Override
@@ -182,7 +182,7 @@ public final class ResearchJeiPlugin implements IModPlugin {
      * 在 JEI 中直接打开指定研究条目（及可选阶段）的研究页，即使玩家尚未解锁该研究也能跳转，
      * 披露状态仍严格由 {@link DisclosureGate} 遮蔽控制。
      */
-    public static boolean openResearchPages(ResourceLocation entryId, Optional<Integer> stage) {
+    public static boolean openResearchPages(Identifier entryId, Optional<Integer> stage) {
         IJeiRuntime runtime = ResearchAccess.runtime();
         ResearchCategory category = researchCategory;
         if (runtime == null || category == null || entryId == null) {

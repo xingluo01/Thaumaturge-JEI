@@ -12,9 +12,9 @@ import mezz.jei.api.recipe.category.IRecipeCategory;
 import mezz.jei.api.registration.IAdvancedRegistration;
 import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.item.crafting.RecipeMap;
 
 /**
  * main 与 client 源集之间的桥接。main 侧只持有接口与 Supplier，不引用 net.minecraft.client；
@@ -29,13 +29,13 @@ public final class ResearchAccess {
         /** 当前客户端注册表访问；不可用时返回 null。 */
         net.minecraft.core.RegistryAccess registryAccess();
 
-        /** 当前客户端配方管理器；不在世界内时返回 null。 */
-        RecipeManager recipeManager();
+        /** 当前客户端同步到的配方集；不可用时返回 {@link RecipeMap#EMPTY}。 */
+        RecipeMap recipeMap();
 
         /** 创建顶部标题与研究篇章副标题的客户端缩放绘制对象；不可用时返回 null。 */
         IDrawable createHeaderDrawable(int width, Component title, Component categoryLine);
 
-        /** 创建覆写 draw（含 GuiGraphics）的要素参考页类别；不可用时返回 null。 */
+        /** 创建覆写 draw（含 GuiGraphicsExtractor）的要素参考页类别；不可用时返回 null。 */
         IRecipeCategory<AspectFromItemRecipe> createAspectFromItemCategory(IGuiHelper helper);
 
         /** 根据当前 JEI 配方窗口与 GUI 缩放倍率计算研究页理想高度，避免非 4x 缩放下留白过多。 */
@@ -43,14 +43,14 @@ public final class ResearchAccess {
 
         /** 在研究页左侧第三行添加魔导手册交互槽位（含灰度/问号覆盖层与点击跳转书页）。 */
         void addBookWidget(
-                IRecipeExtrasBuilder extras, int x, int y, ResourceLocation entryId, int stageIndex);
+                IRecipeExtrasBuilder extras, int x, int y, Identifier entryId, int stageIndex);
 
         /** 在研究页左侧第四行及以下添加血缘最近前置研究快速跳转槽位（单条或末槽轮换）。 */
         void addPrerequisiteWidget(
                 IRecipeExtrasBuilder extras,
                 int x,
                 int y,
-                ResourceLocation currentEntryId,
+                Identifier currentEntryId,
                 List<ResearchLookup.Reference> targets);
 
         /** 向 JEI 高级注册点挂接上游 Thaumaturge 配方页未达成前置的快捷键跳转兼容层。 */
@@ -97,10 +97,10 @@ public final class ResearchAccess {
         return current == null ? null : current.registryAccess();
     }
 
-    /** 当前客户端配方管理器，供解析阶段配方与 ResearchGated 配方使用。 */
-    public static RecipeManager recipeManager() {
+    /** 当前客户端配方集，供解析阶段配方与 ResearchGated 配方使用。 */
+    public static RecipeMap recipeMap() {
         ClientBridge current = bridge;
-        return current == null ? null : current.recipeManager();
+        return current == null ? RecipeMap.EMPTY : current.recipeMap();
     }
 
     /** 创建顶部标题头控件（含加粗下划线 +2 字号标题与灰色 -1 字号大章行）；未接客户端时返回 null。 */
@@ -123,7 +123,7 @@ public final class ResearchAccess {
 
     /** 在左侧第三行添加魔导手册槽位与点击跳转处理器；未接客户端时安全跳过。 */
     public static void addBookWidget(
-            IRecipeExtrasBuilder extras, int x, int y, ResourceLocation entryId, int stageIndex) {
+            IRecipeExtrasBuilder extras, int x, int y, Identifier entryId, int stageIndex) {
         ClientBridge current = bridge;
         if (current != null) {
             current.addBookWidget(extras, x, y, entryId, stageIndex);
@@ -135,7 +135,7 @@ public final class ResearchAccess {
             IRecipeExtrasBuilder extras,
             int x,
             int y,
-            ResourceLocation currentEntryId,
+            Identifier currentEntryId,
             List<ResearchLookup.Reference> targets) {
         ClientBridge current = bridge;
         if (current != null && targets != null && !targets.isEmpty()) {
@@ -160,7 +160,7 @@ public final class ResearchAccess {
         int beforePages = LOOKUP.pages().size();
         int beforeItems = LOOKUP.linkedItemCount();
         int beforeRecipes = LOOKUP.linkedRecipeCount();
-        LOOKUP.rebuild(access, recipeManager());
+        LOOKUP.rebuild(access, recipeMap());
         int pages = LOOKUP.pages().size();
         int items = LOOKUP.linkedItemCount();
         int recipes = LOOKUP.linkedRecipeCount();
@@ -173,7 +173,7 @@ public final class ResearchAccess {
         return true;
     }
 
-    /** 重建注魔稳定物动态目录（扫描标签与 AltarStabiliser 实现），结果变化时输出日志。 */
+    /** 重建注魔稳定物动态目录（扫描标签与 IInfusionStabiliser 实现），结果变化时输出日志。 */
     public static boolean rebuildStabilityCatalog() {
         int beforeGroups = STABILITY_CATALOG.groups().size();
         int beforeItems = STABILITY_CATALOG.itemCount();

@@ -46,13 +46,13 @@ jobs:
           test -n "$version" && test -n "$mod_id"
           echo "version=${version}" >> "$GITHUB_OUTPUT"
           echo "mod_id=${mod_id}" >> "$GITHUB_OUTPUT"
-          echo "JAR=build/libs/${mod_id}-1.21.1-neoforge-${version}.jar" >> "$GITHUB_ENV"
+          echo "JAR=build/libs/${mod_id}-26.1.2-neoforge-${version}.jar" >> "$GITHUB_ENV"
 
-      - name: Set up JDK 21
+      - name: Set up JDK 25
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -66,9 +66,10 @@ jobs:
           CURSEFORGE_PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID }}
           MODRINTH_DEPENDENCIES: ${{ vars.MODRINTH_DEPENDENCIES }}
           CURSEFORGE_RELATIONS: ${{ vars.CURSEFORGE_RELATIONS }}
+          CURSEFORGE_GAME_VERSIONS: ${{ vars.CURSEFORGE_GAME_VERSIONS }}
         run: |
           set -euo pipefail
-          for name in MODRINTH_TOKEN CURSEFORGE_TOKEN MODRINTH_PROJECT_ID CURSEFORGE_PROJECT_ID MODRINTH_DEPENDENCIES CURSEFORGE_RELATIONS; do
+          for name in MODRINTH_TOKEN CURSEFORGE_TOKEN MODRINTH_PROJECT_ID CURSEFORGE_PROJECT_ID MODRINTH_DEPENDENCIES CURSEFORGE_RELATIONS CURSEFORGE_GAME_VERSIONS; do
             if [ -z "${!name}" ]; then
               echo "::error::Missing $name. Configure it in Settings -> Secrets and variables -> Actions."
               exit 1
@@ -184,9 +185,9 @@ jobs:
           version-type: release
           changelog: ${{ steps.changelog.outputs.body }}
           modrinth-dependencies: ${{ vars.MODRINTH_DEPENDENCIES }}
-          game-versions: 1.21.1
+          game-versions: 26.1.2
           loaders: neoforge
-          java: '21'
+          java: '25'
           fail-mode: fail
 
       - name: Publish to CurseForge
@@ -197,12 +198,13 @@ jobs:
           project_id: ${{ vars.CURSEFORGE_PROJECT_ID }}
           game_endpoint: minecraft
           file_path: ${{ env.JAR }}
-          display_name: Thaumaturge JEI Research ${{ steps.meta.outputs.version }} [NeoForge 1.21.1]
+          display_name: Thaumaturge JEI Research ${{ steps.meta.outputs.version }} [NeoForge 26.1.2]
           release_type: release
           changelog: ${{ steps.changelog.outputs.body }}
           changelog_type: markdown
-          # 数字 id 且含环境组：1.21.1=11779, NeoForge=10150, Client=9638, Server=9639
-          game_versions: '11779,10150,9638,9639'
+          # 数字 id 且含环境组，逗号分隔。26.1.2 的 id 须用带 token 的上传 API /api/game/versions 查询，
+          # 写入仓库 Variable CURSEFORGE_GAME_VERSIONS；不要沿用 1.21.1 的 11779。
+          game_versions: ${{ vars.CURSEFORGE_GAME_VERSIONS }}
           # 按项目去污：slug 逗号后不加空格（Action 不 trim），匹配不到会静默丢弃。
           relations: ${{ vars.CURSEFORGE_RELATIONS }}
 

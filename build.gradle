@@ -13,7 +13,7 @@ base {
 }
 
 java {
-    toolchain.languageVersion = JavaLanguageVersion.of(21)
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
     withSourcesJar()
 }
 
@@ -38,40 +38,41 @@ configurations {
 // Coordinates are documented in docs/DEV_ENV.md. Declared after configurations so MDG's
 // localRuntime configuration is available.
 dependencies {
-    compileOnly "curse.maven:thaumaturge-1628024:9452543"
-    compileOnly "mezz.jei:jei-1.21.1-neoforge:19.70.0.469"
-    localRuntime "curse.maven:thaumaturge-1628024:9452543"
-    localRuntime "mezz.jei:jei-1.21.1-neoforge:19.70.0.469"
-    // Thaumaturge 1.1.0 的 required 前置；坐标取自 TAT / TEC 的 dev 环境，不进成品 jar。
-    localRuntime "maven.modrinth:curios:9.5.1+1.21.1"
-    localRuntime "maven.modrinth:lithostitched:1.8.1-neoforge-21.1"
-    // Thaumaturge 生态附属（dev 运行期，不进成品 jar）。版本于 2026-11-26 核对到 MC 1.21.1 最新：
-    // Forsaken Magic 0.13.0、Void Inspire 1.0.3、Thaumic Bases Unofficial 3.6.024.5、Tinkerer Port 2.7。
-    localRuntime "curse.maven:forsaken-magic-1802941:9721973"
-    localRuntime "curse.maven:void-inspire-1811959:9808031"
-    localRuntime "curse.maven:thaumic-bases-unofficial-293406:9586082"
-    localRuntime "curse.maven:thaumaturge-tinkerer-port-of-thaumic-tinkerer-1774168:9722509"
+    compileOnly "curse.maven:thaumaturge-1628024:9428045"
+    compileOnly "mezz.jei:jei-26.1.2-neoforge:29.47.0.111"
+    localRuntime "curse.maven:thaumaturge-1628024:9428045"
+    localRuntime "mezz.jei:jei-26.1.2-neoforge:29.47.0.111"
+    // Thaumaturge 26.1.2 的 required 前置；坐标取自上游 26.1.2 的 gradle.properties，不进成品 jar。
+    localRuntime "maven.modrinth:curios:15.0.1+26.1.2"
+    localRuntime "maven.modrinth:lithostitched:1.8.1-neoforge-26.1"
+    // Thaumaturge 生态附属（dev 运行期，不进成品 jar）。2026-12-24 核对到 MC 26.1.2 最新：
+    // Forsaken Magic 0.20.0.3、Void Inspire 1.0.0；Thaumic Bases Unofficial 与 Tinkerer Port 尚无 26.1.2 版，暂不装。
+    localRuntime "curse.maven:forsaken-magic-1802941:10555752"
+    // Forsaken Magic 0.20.0.3 声明 required fundamentum >= 2.4.2；取 26.1.2 最新 2.8.0.3。
+    localRuntime "curse.maven:fundamentum-1765941:10557590"
+    localRuntime "curse.maven:void-inspire-1811959:9996294"
 
     // 通用标准基线（docs/DEV_MOD_MATRIX.md）：三源中至少两源直接声明的 dev 客户端套件。
-    // 坐标取自 Thaumaturge-Aspect-Tooltip 已验证的 dev 环境；不进成品 jar。
-    localRuntime "curse.maven:jade-324717:8591319"
-    localRuntime "curse.maven:geckolib-388172:8893490"
-    localRuntime "curse.maven:guideme-1173950:9366366"
-    localRuntime "curse.maven:modern-ui-352491:8206075"
-    localRuntime "curse.maven:architectury-api-419699:8492726"
-    localRuntime "curse.maven:spark-361579:6225208"
-    localRuntime "maven.modrinth:cloth-config:15.0.140+neoforge"
-    localRuntime "maven.modrinth:modernfix:5.27.27+mc1.21.1"
-    localRuntime "maven.modrinth:mod-menu-neoforge-edition:1.0.2"
-    localRuntime "maven.modrinth:itemzoomer:2.0.1-1.21.1"
+    // 2026-12-24 换到 MC 26.1.2 / NeoForge 的 Modrinth 最新兼容版本；Mod Menu NeoForge 暂无 26.1.2 构件，暂不装。
+    localRuntime "maven.modrinth:jade:26.1.12+neoforge"
+    localRuntime "maven.modrinth:geckolib:5.5.3"
+    localRuntime "maven.modrinth:guideme:26.1.17-beta"
+    localRuntime "maven.modrinth:modern-ui:3.13.0.5"
+    localRuntime "maven.modrinth:architectury-api:20.2.20+neoforge"
+    localRuntime "maven.modrinth:spark:1.10.199-neoforge"
+    localRuntime "maven.modrinth:cloth-config:26.1.170+neoforge"
+    localRuntime "maven.modrinth:modernfix:5.29.1+mc26.1.2"
+    localRuntime "maven.modrinth:itemzoomer:2.4.0-26.1.2"
     // Sodium 统一为自包含构件，不启用 Embeddium（模板裁决 2026-11-26）。
-    localRuntime "maven.modrinth:sodium:mc1.21.1-0.6.13-neoforge"
-    localRuntime "dev.latvian.mods:kubejs-neoforge:2101.7.2-build.381"
-    localRuntime "dev.latvian.mods:rhino:2101.2.7-build.85"
-    localRuntime "maven.modrinth:justenoughcharacters:iNnJuUnx"
-    // mezz 配置库：JEI 搜索体验的运行期配套，TAT dev 环境已验证。
-    localRuntime "maven.modrinth:mezzconfig:V6oWFnxW"
-    localRuntime "maven.modrinth:mezzconfiggui:mc1.21.1-0.5.5"
+    localRuntime "maven.modrinth:sodium:mc26.1.2-0.9.4-neoforge"
+    localRuntime "maven.modrinth:kubejs:26.1.2-8.0.9+neoforge"
+    localRuntime "maven.modrinth:rhino:2101.2.8-build.91+Rhino-1.21"
+    // KubeJS 26.1.2 声明的必需依赖。
+    localRuntime "maven.modrinth:better-advanced-tooltips:2601.1.0-build.11"
+    localRuntime "maven.modrinth:justenoughcharacters:5.1.0"
+    // mezz 配置库：mezz_config 0.6.6 已由 JEI 作为依赖提供（net.mezzdev.config:mezz_config-26.1.2-neoforge），
+    // 不能再声明 Modrinth 的 mezzconfig（同名项目最新只有 1.19.2 Forge 构件，会以旧类覆盖并导致 mezz_config_gui 崩溃）。
+    localRuntime "maven.modrinth:mezzconfiggui:mc26.1.2-0.8.1"
 }
 
 // client 源集只放运行时查询桥接；main 侧 JEI 类别不引用 net.minecraft.client。
@@ -125,6 +126,8 @@ var generateModMetadata = tasks.register('generateModMetadata', ProcessResources
                              neo_version            : neo_version,
                              neo_version_range      : neo_version_range,
                              loader_version_range   : loader_version_range,
+                             thaumaturge_version_range: thaumaturge_version_range,
+                             jei_version_range      : jei_version_range,
                              mod_id                 : mod_id,
                              mod_name               : mod_name,
                              mod_license            : mod_license,
