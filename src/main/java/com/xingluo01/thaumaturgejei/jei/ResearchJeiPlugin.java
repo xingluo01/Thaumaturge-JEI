@@ -6,10 +6,12 @@ import com.leclowndu93150.thaumaturge.registry.TTItems;
 import com.xingluo01.thaumaturgejei.ThaumaturgeJei;
 import com.xingluo01.thaumaturgejei.aspect.AspectFromItemCatalog;
 import com.xingluo01.thaumaturgejei.aspect.AspectFromItemRecipe;
+import com.xingluo01.thaumaturgejei.golem.GolemMaterialCatalog;
 import com.xingluo01.thaumaturgejei.research.DisclosureGate;
 import com.xingluo01.thaumaturgejei.research.ResearchLookup;
 import com.xingluo01.thaumaturgejei.research.ResearchPage;
 import com.xingluo01.thaumaturgejei.stability.StabilityGroup;
+import com.xingluo01.thaumaturgejei.wand.WandPartsCatalog;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -40,7 +42,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 本模组的 JEI 入口，注册「魔导手册研究」与「注魔稳定物」两个自定义 recipe 类别。
+ * 本模组的 JEI 入口，注册「魔导手册研究」「注魔稳定物」「从物品提取要素」「杖端 / 杖柄与杖芯」与「傀儡材料」等自定义 recipe 类别。
  *
  * <p>本类位于 main 源集且不引用 net.minecraft.client：类别绘制只覆写 createRecipeExtras，
  * 其签名不含 GuiGraphicsExtractor。玩家与注册表访问由 client 源集注入。
@@ -62,6 +64,18 @@ public final class ResearchJeiPlugin implements IModPlugin {
     /** 「从物品提取要素」参考页 recipe 类型。 */
     public static final IRecipeType<AspectFromItemRecipe> ASPECT_TYPE =
             IRecipeType.create(ThaumaturgeJei.MOD_ID, "aspect_from_item", AspectFromItemRecipe.class);
+
+    /** 「杖端」参考页 recipe 类型。 */
+    public static final IRecipeType<WandPartsCatalog.WandPage> WAND_CAP_TYPE =
+            IRecipeType.create(ThaumaturgeJei.MOD_ID, "wand_cap", WandPartsCatalog.WandPage.class);
+
+    /** 「杖柄与杖芯」参考页 recipe 类型。 */
+    public static final IRecipeType<WandPartsCatalog.WandPage> WAND_ROD_TYPE =
+            IRecipeType.create(ThaumaturgeJei.MOD_ID, "wand_rod", WandPartsCatalog.WandPage.class);
+
+    /** 「傀儡材料」参考页 recipe 类型。 */
+    public static final IRecipeType<GolemMaterialCatalog.GolemPage> GOLEM_MATERIAL_TYPE =
+            IRecipeType.create(ThaumaturgeJei.MOD_ID, "golem_material", GolemMaterialCatalog.GolemPage.class);
 
     private static final Identifier UID = Identifier.fromNamespaceAndPath(ThaumaturgeJei.MOD_ID, "jei");
 
@@ -100,6 +114,28 @@ public final class ResearchJeiPlugin implements IModPlugin {
             registration.addRecipeCategories(aspectCategory);
             ThaumaturgeJei.LOGGER.info("JEI 要素参考页类别已注册：{}", ASPECT_TYPE.getUid());
         }
+        IRecipeCategory<WandPartsCatalog.WandPage> wandCapCategory =
+                ResearchAccess.createWandCapCategory(helpers.getGuiHelper());
+        IRecipeCategory<WandPartsCatalog.WandPage> wandRodCategory =
+                ResearchAccess.createWandRodCategory(helpers.getGuiHelper());
+        if (wandCapCategory == null || wandRodCategory == null) {
+            ThaumaturgeJei.LOGGER.warn("JEI 法杖参考页类别未注册：客户端桥接尚未接入");
+        } else {
+            registration.addRecipeCategories(wandCapCategory, wandRodCategory);
+            ThaumaturgeJei.LOGGER.info(
+                    "JEI 法杖参考页类别已注册：{} / {}",
+                    WAND_CAP_TYPE.getUid(),
+                    WAND_ROD_TYPE.getUid());
+        }
+        IRecipeCategory<GolemMaterialCatalog.GolemPage> golemCategory =
+                ResearchAccess.createGolemMaterialCategory(helpers.getGuiHelper());
+        if (golemCategory == null) {
+            ThaumaturgeJei.LOGGER.warn("JEI 傀儡材料参考页类别未注册：客户端桥接尚未接入");
+        } else {
+            registration.addRecipeCategories(golemCategory);
+            ThaumaturgeJei.LOGGER.info(
+                    "JEI 傀儡材料参考页类别已注册：{}", GOLEM_MATERIAL_TYPE.getUid());
+        }
         ThaumaturgeJei.LOGGER.info("JEI 研究类别已注册：{}", TYPE.getUid());
         ThaumaturgeJei.LOGGER.info("JEI 注魔稳定物类别已注册：{}", STABILITY_TYPE.getUid());
     }
@@ -107,6 +143,9 @@ public final class ResearchJeiPlugin implements IModPlugin {
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
         registration.addCraftingStation(STABILITY_TYPE, TTItems.INFUSION_MATRIX.get());
+        registration.addCraftingStation(WAND_CAP_TYPE, TTItems.ARCANE_WORKBENCH.get());
+        registration.addCraftingStation(WAND_ROD_TYPE, TTItems.ARCANE_WORKBENCH.get());
+        registration.addCraftingStation(GOLEM_MATERIAL_TYPE, TTItems.GOLEM_BUILDER.get());
     }
 
     @Override
@@ -156,6 +195,31 @@ public final class ResearchJeiPlugin implements IModPlugin {
                     "JEI 注魔稳定物概览已注册：{} 组，覆盖 {} 种稳定物",
                     groups.size(),
                     ResearchAccess.stabilityCatalog().itemCount());
+        }
+
+        ResearchAccess.rebuildWandCatalog();
+        WandPartsCatalog.Snapshot wands = ResearchAccess.wandCatalog().snapshot();
+        if (wands.caps().isEmpty() && wands.rods().isEmpty()) {
+            ThaumaturgeJei.LOGGER.info("JEI 法杖参考页为空：未发现杖端、杖柄或杖芯");
+        } else {
+            if (!wands.caps().isEmpty()) {
+                registration.addRecipes(WAND_CAP_TYPE, wands.caps());
+            }
+            if (!wands.rods().isEmpty()) {
+                registration.addRecipes(WAND_ROD_TYPE, wands.rods());
+            }
+            ThaumaturgeJei.LOGGER.info(
+                    "JEI 法杖参考页已注册：{} 种杖端，{} 种杖柄与杖芯",
+                    wands.capCount(), wands.rodCount());
+        }
+
+        ResearchAccess.rebuildGolemCatalog();
+        List<GolemMaterialCatalog.GolemPage> golems = ResearchAccess.golemCatalog().pages();
+        if (golems.isEmpty()) {
+            ThaumaturgeJei.LOGGER.info("JEI 傀儡材料参考页为空：未发现可用傀儡材料");
+        } else {
+            registration.addRecipes(GOLEM_MATERIAL_TYPE, golems);
+            ThaumaturgeJei.LOGGER.info("JEI 傀儡材料参考页已注册：{} 种材料", golems.size());
         }
     }
 
@@ -246,6 +310,16 @@ public final class ResearchJeiPlugin implements IModPlugin {
             verifyAspectLayouts(runtime);
         } catch (RuntimeException exception) {
             ThaumaturgeJei.LOGGER.error("要素参考页布局自检异常", exception);
+        }
+        try {
+            verifyWandLayouts(runtime);
+        } catch (RuntimeException exception) {
+            ThaumaturgeJei.LOGGER.error("法杖参考页布局自检异常", exception);
+        }
+        try {
+            verifyGolemLayouts(runtime);
+        } catch (RuntimeException exception) {
+            ThaumaturgeJei.LOGGER.error("傀儡材料参考页布局自检异常", exception);
         }
     }
 
@@ -543,6 +617,76 @@ public final class ResearchJeiPlugin implements IModPlugin {
         }
         ThaumaturgeJei.LOGGER.info(
                 "JEI 要素参考页布局自检：抽查 {} 页，失败 {} 页（共 {} 页）", checked, failed, recipes.size());
+    }
+
+    /** 法杖参考页布局自检：逐页构建杖端 / 杖柄与杖芯页面，确认槽位与自定义绘制不崩溃。 */
+    private static void verifyWandLayouts(IJeiRuntime runtime) {
+        WandPartsCatalog.Snapshot wands = ResearchAccess.wandCatalog().snapshot();
+        IFocusGroup emptyFocus = runtime.getJeiHelpers().getFocusFactory().getEmptyFocusGroup();
+        verifyWandCategoryLayouts(runtime, WAND_CAP_TYPE, wands.caps(), "杖端", emptyFocus);
+        verifyWandCategoryLayouts(runtime, WAND_ROD_TYPE, wands.rods(), "杖柄与杖芯", emptyFocus);
+    }
+
+    private static void verifyWandCategoryLayouts(
+            IJeiRuntime runtime,
+            IRecipeType<WandPartsCatalog.WandPage> type,
+            List<WandPartsCatalog.WandPage> pages,
+            String label,
+            IFocusGroup emptyFocus) {
+        IRecipeCategory<WandPartsCatalog.WandPage> category = runtime.getRecipeManager().getRecipeCategory(type);
+        if (category == null || pages.isEmpty()) {
+            ThaumaturgeJei.LOGGER.warn("JEI {}布局自检跳过：类别或页面为空", label);
+            return;
+        }
+        int failed = 0;
+        for (WandPartsCatalog.WandPage page : pages) {
+            try {
+                var layout = runtime.getRecipeManager().createRecipeLayoutDrawable(category, page, emptyFocus);
+                if (layout.isEmpty()) {
+                    failed++;
+                    continue;
+                }
+                layout.get().getSlotUnderMouse(0, 0);
+            } catch (RuntimeException exception) {
+                failed++;
+                if (failed == 1) {
+                    ThaumaturgeJei.LOGGER.error("JEI {}布局自检失败：{}", label, page.id(), exception);
+                }
+            }
+        }
+        ThaumaturgeJei.LOGGER.info(
+                "JEI {}布局自检：抽查 {} 页，失败 {} 页（当前高度 {}px）", label, pages.size(), failed, category.getHeight());
+    }
+
+    /** 傀儡材料参考页布局自检：逐页构建页面，确认槽位与自定义绘制不崩溃。 */
+    private static void verifyGolemLayouts(IJeiRuntime runtime) {
+        List<GolemMaterialCatalog.GolemPage> pages = ResearchAccess.golemCatalog().pages();
+        IRecipeCategory<GolemMaterialCatalog.GolemPage> category =
+                runtime.getRecipeManager().getRecipeCategory(GOLEM_MATERIAL_TYPE);
+        if (category == null || pages.isEmpty()) {
+            ThaumaturgeJei.LOGGER.warn("JEI 傀儡材料布局自检跳过：类别或页面为空");
+            return;
+        }
+        IFocusGroup emptyFocus = runtime.getJeiHelpers().getFocusFactory().getEmptyFocusGroup();
+        int failed = 0;
+        for (GolemMaterialCatalog.GolemPage page : pages) {
+            try {
+                var layout = runtime.getRecipeManager().createRecipeLayoutDrawable(category, page, emptyFocus);
+                if (layout.isEmpty()) {
+                    failed++;
+                    continue;
+                }
+                layout.get().getSlotUnderMouse(0, 0);
+            } catch (RuntimeException exception) {
+                failed++;
+                if (failed == 1) {
+                    ThaumaturgeJei.LOGGER.error("JEI 傀儡材料布局自检失败：{}", page.id(), exception);
+                }
+            }
+        }
+        ThaumaturgeJei.LOGGER.info(
+                "JEI 傀儡材料布局自检：抽查 {} 页，失败 {} 页（当前高度 {}px）",
+                pages.size(), failed, category.getHeight());
     }
 
     private static IResearchStage resolveStage(IResearchEntry entry, int stageIndex) {
