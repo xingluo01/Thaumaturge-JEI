@@ -15,6 +15,8 @@
 | `docs/RESEARCH_DISCLOSURE.md` | 改 JEI 研究页、门控判定、遮蔽文本前（权威） |
 | `docs/INFUSION_STABILITY.md` | 改稳定物清单、衰减、最优数展示前（权威） |
 | `docs/ARCHITECTURE.md` | 改任何代码前：源集、JEI 插件落点、客户端边界 |
+| `docs/WAND_PARTS.md` | 改杖端 / 杖柄与杖芯参考页或文案前（权威） |
+| `docs/GOLEM_MATERIALS.md` | 改傀儡材料参考页、门控或文案前（权威） |
 | `docs/DEV_ENV.md` | 配置 dev 运行期 mod 或本机 JDK 前 |
 | `docs/MEMORY_CONVENTIONS.md` | 写 `memory/` 下任何文件前 |
 | `docs/CHANGELOG_STYLE.md` | 改任一份更新日志前 |

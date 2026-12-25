@@ -10,6 +10,8 @@
 2. **门控遮蔽**：未解锁时，标题与正文用 Thaumaturge 原生遮蔽文本（`tooltip.thaumaturge.aspect.unknown*`）覆写，不泄露条目名、正文、前置与配方信息。规则见 `docs/RESEARCH_DISCLOSURE.md`。
 3. **注魔稳定参考**：JEI 中列出当前生效的稳定物（含数据包扩展），给出头颅类的 `0.75` 衰减公式与最优放置数。推导见 `docs/INFUSION_STABILITY.md`。
 4. **从物品提取要素**：JEI 中按物品列出它蒸馏能给出的要素与数量，数据取自 Thaumaturge 的 `AspectIndexAccess`；版式与上游要素页同源。见 `docs/ARCHITECTURE.md`。
+5. **法杖部件参考**：JEI 中提供「杖端」「杖柄与杖芯」两类参考页（法杖体系含法杖、手杖、权杖三类），列出消耗倍率、容量、权杖可用性与魔力自充能，并注明法杖一经组装无法拆卸；数据直接读上游 `TTWandParts` 与物品实现。见 `docs/WAND_PARTS.md`。
+6. **傀儡材料参考**：JEI 中为每种傀儡材料提供紧凑信息页，列出生命、装甲、伤害、材料特性与组装所需基础材料 / 机构；按对应材料研究完成状态门控，未解锁时使用上游原生遮蔽文本。数据直接读上游 `TTGolemParts.materials()`。见 `docs/GOLEM_MATERIALS.md`。
 
 不改 Thaumaturge 本体行为，不绕过研究门控，不打包上游模组。
 
@@ -36,6 +38,8 @@ Windows 下可直接双击 `run_client.bat` 启动 dev 客户端（失败时保�
 | `docs/RESEARCH_DISCLOSURE.md` | 研究披露、门控判定与遮蔽文本规则 |
 | `docs/INFUSION_STABILITY.md` | 稳定物清单、镜像计分、衰减公式与最优放置数 |
 | `docs/ARCHITECTURE.md` | 源集、JEI 插件落点与客户端边界 |
+| `docs/WAND_PARTS.md` | 杖端 / 杖柄与杖芯参考页数据来源、版式与文案规则 |
+| `docs/GOLEM_MATERIALS.md` | 傀儡材料参考页数据来源、门控、版式与文案规则 |
 | `docs/DEV_ENV.md` | dev mod 坐标策略与本机配置分层 |
 | `docs/DEV_MOD_MATRIX.md` | 标准安装规则：必装集合、条件触发与三源对照 |
 | `docs/CI_RELEASE.md` | CI 自动发布策略与 workflow 去污清单 |
@@ -45,6 +49,10 @@ Windows 下可直接双击 `run_client.bat` 启动 dev 客户端（失败时保�
 ## 本地记忆库
 
 `memory/` 是人工维护的迭代与踩坑记录，只留本机，不入库、不推送 GitHub。写入前读 `docs/MEMORY_CONVENTIONS.md`。
+
+## 致谢
+
+法杖与傀儡材料参考页的版式思路参考 [TinkersJEI](https://github.com/PssbleTrngle/TinkersJEI) 与 [TConJEI](https://github.com/paypur/TConJEI)（均为 MIT）；本模组未复制其代码或素材。
 
 ## 许可证
 

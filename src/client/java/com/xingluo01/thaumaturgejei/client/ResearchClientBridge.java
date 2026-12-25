@@ -1,9 +1,11 @@
 package com.xingluo01.thaumaturgejei.client;
 
 import com.xingluo01.thaumaturgejei.aspect.AspectFromItemRecipe;
+import com.xingluo01.thaumaturgejei.golem.GolemMaterialCatalog;
 import com.xingluo01.thaumaturgejei.jei.ResearchAccess;
 import com.xingluo01.thaumaturgejei.jei.ResearchJeiPlugin;
 import com.xingluo01.thaumaturgejei.research.ResearchLookup;
+import com.xingluo01.thaumaturgejei.wand.WandPartsCatalog;
 import java.util.List;
 import java.util.Optional;
 import mezz.jei.api.gui.drawable.IDrawable;
@@ -77,6 +79,21 @@ public final class ResearchClientBridge implements ResearchAccess.ClientBridge {
     @Override
     public IRecipeCategory<AspectFromItemRecipe> createAspectFromItemCategory(IGuiHelper helper) {
         return new AspectFromItemCategory(helper);
+    }
+
+    @Override
+    public IRecipeCategory<WandPartsCatalog.WandPage> createWandCapCategory(IGuiHelper helper) {
+        return new WandPartsCategory(helper, WandPartsCatalog.Kind.CAP, ResearchJeiPlugin.WAND_CAP_TYPE);
+    }
+
+    @Override
+    public IRecipeCategory<WandPartsCatalog.WandPage> createWandRodCategory(IGuiHelper helper) {
+        return new WandPartsCategory(helper, WandPartsCatalog.Kind.ROD, ResearchJeiPlugin.WAND_ROD_TYPE);
+    }
+
+    @Override
+    public IRecipeCategory<GolemMaterialCatalog.GolemPage> createGolemMaterialCategory(IGuiHelper helper) {
+        return new GolemMaterialCategory(helper, ResearchJeiPlugin.GOLEM_MATERIAL_TYPE);
     }
 
     @Override

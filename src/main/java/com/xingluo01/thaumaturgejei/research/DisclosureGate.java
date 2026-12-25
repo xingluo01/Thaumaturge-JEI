@@ -188,6 +188,37 @@ public final class DisclosureGate {
         return UNKNOWN_ITEM_TOOLTIP;
     }
 
+    /** 未解锁标题：上游原生 {@code ???} key。 */
+    public static Component unknownTitle() {
+        return UNKNOWN_TITLE;
+    }
+
+    /** 未解锁正文：上游原生未知描述 key。 */
+    public static Component unknownBody() {
+        return UNKNOWN_BODY;
+    }
+
+    /**
+     * 材料是否已可展示：要求列表中的研究全部完成，与上游傀儡工坊筛选材料的口径一致
+     * （{@code PlayerResearch.hasCompleted}）。研究列表为空表示材料没有研究门槛、始终可用；
+     * 有研究要求但玩家研究数据未绑定时按未解锁处理。
+     */
+    public static boolean isMaterialUnlocked(Player player, List<ResourceLocation> research) {
+        if (research == null || research.isEmpty()) {
+            return true;
+        }
+        PlayerResearch knowledge = researchOf(player);
+        if (knowledge == null) {
+            return false;
+        }
+        for (ResourceLocation id : research) {
+            if (id != null && !knowledge.hasCompleted(id)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /** 研究前独立槽位的角色标注。 */
     public static Component beforeSlotLabel() {
         return SLOT_BEFORE_LABEL;

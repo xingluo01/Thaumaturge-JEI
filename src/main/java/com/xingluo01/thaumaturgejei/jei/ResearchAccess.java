@@ -1,8 +1,10 @@
 package com.xingluo01.thaumaturgejei.jei;
 
 import com.xingluo01.thaumaturgejei.aspect.AspectFromItemRecipe;
+import com.xingluo01.thaumaturgejei.golem.GolemMaterialCatalog;
 import com.xingluo01.thaumaturgejei.research.ResearchLookup;
 import com.xingluo01.thaumaturgejei.stability.StabilityCatalog;
+import com.xingluo01.thaumaturgejei.wand.WandPartsCatalog;
 import java.util.List;
 import java.util.function.Supplier;
 import mezz.jei.api.gui.drawable.IDrawable;
@@ -38,6 +40,15 @@ public final class ResearchAccess {
         /** 创建覆写 draw（含 GuiGraphics）的要素参考页类别；不可用时返回 null。 */
         IRecipeCategory<AspectFromItemRecipe> createAspectFromItemCategory(IGuiHelper helper);
 
+        /** 创建「杖端」参考页类别；不可用时返回 null。 */
+        IRecipeCategory<WandPartsCatalog.WandPage> createWandCapCategory(IGuiHelper helper);
+
+        /** 创建「杖柄与杖芯」参考页类别；不可用时返回 null。 */
+        IRecipeCategory<WandPartsCatalog.WandPage> createWandRodCategory(IGuiHelper helper);
+
+        /** 创建「傀儡材料」参考页类别；不可用时返回 null。 */
+        IRecipeCategory<GolemMaterialCatalog.GolemPage> createGolemMaterialCategory(IGuiHelper helper);
+
         /** 根据当前 JEI 配方窗口与 GUI 缩放倍率计算研究页理想高度，避免非 4x 缩放下留白过多。 */
         int preferredPageHeight(int minHeight, int maxHeight, int defaultHeight);
 
@@ -59,6 +70,8 @@ public final class ResearchAccess {
 
     private static final ResearchLookup LOOKUP = new ResearchLookup();
     private static final StabilityCatalog STABILITY_CATALOG = new StabilityCatalog();
+    private static final WandPartsCatalog WAND_CATALOG = new WandPartsCatalog();
+    private static final GolemMaterialCatalog GOLEM_CATALOG = new GolemMaterialCatalog();
     private static volatile ClientBridge bridge;
     private static volatile IJeiRuntime runtime;
 
@@ -83,6 +96,16 @@ public final class ResearchAccess {
     /** 注魔稳定物动态目录，供 JEI 稳定物类别与数据包重载刷新使用。 */
     public static StabilityCatalog stabilityCatalog() {
         return STABILITY_CATALOG;
+    }
+
+    /** 杖端 / 杖柄与杖芯目录，供 JEI 法杖参考类别与页面布局使用。 */
+    public static WandPartsCatalog wandCatalog() {
+        return WAND_CATALOG;
+    }
+
+    /** 傀儡材料目录，供 JEI 傀儡材料参考类别与页面布局使用。 */
+    public static GolemMaterialCatalog golemCatalog() {
+        return GOLEM_CATALOG;
     }
 
     /** 当前玩家，供门控判定使用；未接入客户端时返回 null（一律遮蔽）。 */
@@ -113,6 +136,24 @@ public final class ResearchAccess {
     public static IRecipeCategory<AspectFromItemRecipe> createAspectFromItemCategory(IGuiHelper helper) {
         ClientBridge current = bridge;
         return current == null ? null : current.createAspectFromItemCategory(helper);
+    }
+
+    /** 创建「杖端」客户端类别；未接客户端时返回 null，调用方跳过注册。 */
+    public static IRecipeCategory<WandPartsCatalog.WandPage> createWandCapCategory(IGuiHelper helper) {
+        ClientBridge current = bridge;
+        return current == null ? null : current.createWandCapCategory(helper);
+    }
+
+    /** 创建「杖柄与杖芯」客户端类别；未接客户端时返回 null，调用方跳过注册。 */
+    public static IRecipeCategory<WandPartsCatalog.WandPage> createWandRodCategory(IGuiHelper helper) {
+        ClientBridge current = bridge;
+        return current == null ? null : current.createWandRodCategory(helper);
+    }
+
+    /** 创建「傀儡材料」客户端类别；未接客户端时返回 null，调用方跳过注册。 */
+    public static IRecipeCategory<GolemMaterialCatalog.GolemPage> createGolemMaterialCategory(IGuiHelper helper) {
+        ClientBridge current = bridge;
+        return current == null ? null : current.createGolemMaterialCategory(helper);
     }
 
     /** 根据当前窗口与 GUI 缩放计算研究页动态高度；未接客户端时回退默认值。 */
@@ -185,6 +226,29 @@ public final class ResearchAccess {
                     "注魔稳定物目录重建完成：{} 组公式，{} 种稳定物", groups, items);
         }
         return groups > 0;
+    }
+
+    /** 重建杖端与杖柄/杖芯目录（扫描物品与上游部件注册表），返回是否至少发现一个可展示页面。 */
+    public static boolean rebuildWandCatalog() {
+        WandPartsCatalog.Snapshot before = WAND_CATALOG.snapshot();
+        WandPartsCatalog.Snapshot after = WAND_CATALOG.rebuild();
+        if (after.capCount() != before.capCount() || after.rodCount() != before.rodCount()) {
+            com.xingluo01.thaumaturgejei.ThaumaturgeJei.LOGGER.info(
+                    "法杖参考目录重建完成：{} 种杖端，{} 种杖柄与杖芯",
+                    after.capCount(), after.rodCount());
+        }
+        return after.capCount() > 0 || after.rodCount() > 0;
+    }
+
+    /** 重建傀儡材料目录（扫描上游材料注册表），返回是否至少发现一种材料。 */
+    public static boolean rebuildGolemCatalog() {
+        int before = GOLEM_CATALOG.pages().size();
+        List<GolemMaterialCatalog.GolemPage> after = GOLEM_CATALOG.rebuild();
+        if (after.size() != before) {
+            com.xingluo01.thaumaturgejei.ThaumaturgeJei.LOGGER.info(
+                    "傀儡材料参考目录重建完成：{} 种材料", after.size());
+        }
+        return !after.isEmpty();
     }
 
     /** 供扩展点使用的只读 supplier 视图。 */
